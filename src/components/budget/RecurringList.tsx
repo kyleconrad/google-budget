@@ -90,7 +90,9 @@ export function RecurringList({
                   </span>
                   <div className="flex w-20 justify-end">
                     {posted ? (
-                      <Badge variant="outline">Posted</Badge>
+                      <Badge variant="outline" className="bg-border">
+                        Posted
+                      </Badge>
                     ) : (
                       <Button
                         size="sm"
