@@ -98,7 +98,7 @@ export function TransactionTable({ summary }: TransactionTableProps) {
           )}
         </TableBody>
       </Table>
-      <p className="px-3 py-2 text-xs text-muted-foreground">
+      <p className="px-4 py-2 text-xs text-muted-foreground">
         Highlighted days are recurring items.
       </p>
     </>

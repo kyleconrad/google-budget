@@ -53,7 +53,10 @@ export function Dashboard({
           <TabsTrigger value="activity">This Month</TabsTrigger>
           <TabsTrigger value="recurring">Recurring</TabsTrigger>
         </TabsList>
-        <TabsContent value="activity" className="rounded-md border">
+        <TabsContent
+          value="activity"
+          className="rounded-xl ring-1 ring-foreground/10"
+        >
           <TransactionTable summary={summary} />
         </TabsContent>
         <TabsContent value="recurring">
