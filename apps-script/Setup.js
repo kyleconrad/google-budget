@@ -287,7 +287,13 @@ function testRecurringOnScratchCopy() {
     var list = getRecurringForMonth(ss, month);
     var startEom = eom();
     var startA6 = sheet.getRange(summary.accountAsOfValueRow, summary.accountAsOfValueCol).getValue();
-    check('every item starts pending', list.every(function (i) { return !i.confirmed; }));
+    // Items you already confirmed in the app come along with the copy, so
+    // remember each one's starting state instead of assuming all are pending.
+    var startState = {};
+    list.forEach(function (i) {
+      startState[i.kind + '|' + i.name + '|' + i.dayOfMonth] = i.confirmed;
+    });
+    Logger.log('Already confirmed in the sheet: ' + list.filter(function (i) { return i.confirmed; }).length + ' of ' + list.length);
 
     // 1. In place: new amount, same day.
     var mortgage = find(list, 'Mortgage', 'payment');
@@ -295,6 +301,14 @@ function testRecurringOnScratchCopy() {
     var afterInPlace = getRecurringForMonth(ss, month);
     var m2 = find(afterInPlace, 'Mortgage', 'payment');
     check('in place: confirmed', m2.confirmed === true);
+    var summaryRows = buildMonthSummary(ss, month, getCurrentDay()).transactions;
+    var mortgageRow = summaryRows.filter(function (t) { return t.description === 'Mortgage'; })[0];
+    var otherRecurring = summaryRows.filter(function (t) { return t.isRecurring && t.description !== 'Mortgage'; });
+    var othersKeepState = otherRecurring.every(function (t) {
+      return t.confirmed === (startState[t.kind + '|' + t.description + '|' + t.day] === true);
+    });
+    check('summary: confirmed row is flagged', mortgageRow && mortgageRow.confirmed === true);
+    check('summary: other recurring rows keep their state', otherRecurring.length > 0 && othersKeepState);
     check('in place: same day', m2.dayOfMonth === mortgage.dayOfMonth, m2.dayOfMonth);
     check('in place: amount updated', round(m2.amount) === round(mortgage.amount + 10), m2.amount);
     check('in place: no duplicate row', afterInPlace.length === list.length, afterInPlace.length + ' vs ' + list.length);

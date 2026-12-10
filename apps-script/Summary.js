@@ -36,6 +36,9 @@ function buildMonthSummary(ss, monthName, asOfDay) {
     var backgrounds = sheet
       .getRange(layout.dataStartRow, section.descriptionCol, numRows, 1)
       .getBackgrounds();
+    var notes = sheet
+      .getRange(layout.dataStartRow, section.descriptionCol, numRows, 1)
+      .getNotes();
     var categories = section.categoryCol
       ? sheet.getRange(layout.dataStartRow, section.categoryCol, numRows, 1).getValues()
       : null;
@@ -53,6 +56,7 @@ function buildMonthSummary(ss, monthName, asOfDay) {
         description: description,
         category: categories ? String(categories[i][0] || '').trim() || undefined : undefined,
         isRecurring: isRecurringBackground(backgrounds[i][0]),
+        confirmed: notes[i][0] === CONFIRMED_NOTE,
         balanceAfter: totals[i][0],
       });
     }

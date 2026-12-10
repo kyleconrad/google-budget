@@ -164,7 +164,7 @@ avoid a CORS preflight that Apps Script web apps can't handle).
 | Action | Method | Params/Body | Returns |
 |---|---|---|---|
 | `config` | GET | — | `{ currentMonth, currentDay }` |
-| `summary` | GET | `month?`, `day?` | Full month summary with transactions |
+| `summary` | GET | `month?`, `day?` | Full month summary with transactions; recurring rows carry `confirmed` |
 | `categories` | GET | — | `{ Payments: string[], Purchases: string[] }` |
 | `recurring` | GET | `month?` | The month's recurring (green) rows as they really are, plus any `BLANK` template items the month is missing; each has `inSheet` and `confirmed` |
 | `addTransaction` | POST | `month?, day, kind, amount, description, category?` | `{ day, balanceAfter }` |

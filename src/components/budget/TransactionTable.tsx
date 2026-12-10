@@ -45,7 +45,10 @@ export function TransactionTable({ summary }: TransactionTableProps) {
         </TableHeader>
         <TableBody>
           {sorted.map((t) => (
-            <TableRow key={t.id}>
+            <TableRow
+              key={t.id}
+              className={cn(t.isRecurring && !t.confirmed && "opacity-50")}
+            >
               <TableCell className="tabular-nums">
                 {t.isRecurring ? (
                   <span
