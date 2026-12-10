@@ -27,6 +27,10 @@ export interface RecurringItem {
   /** Day of month it's expected to post. */
   dayOfMonth: number;
   active?: boolean;
+  /** True when the month's sheet already has this row (vs. a BLANK template item the month is missing). */
+  inSheet?: boolean;
+  /** True once you've confirmed it in the app (recorded as a cell note in the sheet). */
+  confirmed?: boolean;
 }
 
 export interface MonthSummary {

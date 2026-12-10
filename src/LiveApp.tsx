@@ -16,36 +16,6 @@ import {
 import { clearStoredToken, getStoredToken } from "@/lib/authToken";
 import type { MonthSummary, RecurringItem, Transaction } from "@/types/budget";
 
-/**
- * Recurring items that already appear this month. Matched by kind + name (not
- * day), since a recurring row can land on a different day than its template -
- * e.g. paychecks follow a biweekly schedule. When several items share a name
- * (two paychecks, two Verizon bills), each recurring-highlighted row in the
- * month covers one of them, earliest template first.
- */
-function postedRecurringIds(items: RecurringItem[], transactions: Transaction[]): Set<string> {
-  const key = (kind: string, name: string) => `${kind}:${name.toLowerCase()}`;
-
-  const postedCounts = new Map<string, number>();
-  for (const t of transactions) {
-    if (!t.isRecurring) continue;
-    const k = key(t.kind, t.description);
-    postedCounts.set(k, (postedCounts.get(k) ?? 0) + 1);
-  }
-
-  const posted = new Set<string>();
-  const sorted = [...items].sort((a, b) => a.dayOfMonth - b.dayOfMonth);
-  for (const item of sorted) {
-    const k = key(item.kind, item.name);
-    const remaining = postedCounts.get(k) ?? 0;
-    if (remaining > 0) {
-      posted.add(item.id);
-      postedCounts.set(k, remaining - 1);
-    }
-  }
-  return posted;
-}
-
 interface LoadedState {
   month: string;
   summary: MonthSummary;
@@ -62,7 +32,7 @@ function AuthenticatedApp({ token, onAuthFailure }: { token: string; onAuthFailu
       const config = await fetchConfig(token);
       const [summary, recurring, categories] = await Promise.all([
         fetchSummary(token, config.currentMonth, config.currentDay),
-        fetchRecurring(token),
+        fetchRecurring(token, config.currentMonth),
         fetchCategories(token),
       ]);
       setState({ month: config.currentMonth, summary, recurring, categories });
@@ -106,7 +76,7 @@ function AuthenticatedApp({ token, onAuthFailure }: { token: string; onAuthFailu
 
   async function handleConfirmRecurring(item: RecurringItem, overrides: { day: number; amount: number }) {
     try {
-      await apiConfirmRecurring(token, state!.month, item.id, overrides);
+      await apiConfirmRecurring(token, state!.month, item.id, item.name, overrides);
       toast.success(`Confirmed ${item.name}`);
       await load();
     } catch (err) {
@@ -114,7 +84,7 @@ function AuthenticatedApp({ token, onAuthFailure }: { token: string; onAuthFailu
     }
   }
 
-  const postedIds = postedRecurringIds(state.recurring, state.summary.transactions);
+  const postedIds = new Set(state.recurring.filter((item) => item.confirmed).map((item) => item.id));
 
   return (
     <Dashboard

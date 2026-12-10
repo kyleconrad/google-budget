@@ -39,7 +39,7 @@ function doGet(e) {
       case 'categories':
         return getCategories(ss);
       case 'recurring':
-        return getRecurringItems(ss);
+        return getRecurringForMonth(ss, month);
       default:
         throw new Error('Unknown action: ' + params.action);
     }
@@ -67,6 +67,7 @@ function doPost(e) {
         return confirmRecurringItem(ss, month, body.recurringId, {
           day: body.day ? Number(body.day) : undefined,
           amount: body.amount ? Number(body.amount) : undefined,
+          name: body.name,
         });
       default:
         throw new Error('Unknown action: ' + body.action);

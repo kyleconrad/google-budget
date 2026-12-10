@@ -28,6 +28,9 @@ var CONFIG = {
   LABEL_SEARCH_COLS: 6,
 };
 
+// Cell note the app puts on a recurring row's description once you confirm it.
+var CONFIRMED_NOTE = 'Confirmed in the budget app';
+
 var PROP_KEYS = {
   SPREADSHEET_ID: 'SPREADSHEET_ID',
   AUTH_TOKEN: 'AUTH_TOKEN',

@@ -77,8 +77,10 @@ export function fetchCategories(token: string) {
   return request<ApiCategories>("categories", token);
 }
 
-export function fetchRecurring(token: string) {
-  return request<RecurringItem[]>("recurring", token);
+export function fetchRecurring(token: string, month?: string) {
+  const params: Record<string, string> = {};
+  if (month) params.month = month;
+  return request<RecurringItem[]>("recurring", token, { params });
 }
 
 export function addTransaction(
@@ -96,11 +98,12 @@ export function confirmRecurring(
   token: string,
   month: string | undefined,
   recurringId: string,
+  name: string,
   overrides?: { day?: number; amount?: number },
 ) {
   return request<{ day: number; balanceAfter: number }>("confirmRecurring", token, {
     method: "POST",
-    body: { month, recurringId, ...overrides },
+    body: { month, recurringId, name, ...overrides },
   });
 }
 

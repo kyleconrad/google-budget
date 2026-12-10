@@ -144,6 +144,10 @@ editor and check the execution log:
   month tab, including End of Month detection.
 - `debugRecurringDetection()` — raw amount/description/background values for
   every row on `BLANK`, useful when recurring detection looks wrong.
+- `previewRecurring("December")` / `previewRecurringDecember()` - read-only; the
+  recurring list the app will show, with confirmed/pending state.
+- `testRecurringOnScratchCopy()` - copies the spreadsheet, exercises confirm
+  (in place, move, paycheck move), checks the results, and trashes the copy.
 - `dumpFormulas("December", 28, 40)` — raw formula text (not just computed
   values) for a row range, useful when the footer/Total column math looks
   off after a structural change.
@@ -162,18 +166,21 @@ avoid a CORS preflight that Apps Script web apps can't handle).
 | `config` | GET | — | `{ currentMonth, currentDay }` |
 | `summary` | GET | `month?`, `day?` | Full month summary with transactions |
 | `categories` | GET | — | `{ Payments: string[], Purchases: string[] }` |
-| `recurring` | GET | — | Recurring items detected from `BLANK` |
+| `recurring` | GET | `month?` | The month's recurring (green) rows as they really are, plus any `BLANK` template items the month is missing; each has `inSheet` and `confirmed` |
 | `addTransaction` | POST | `month?, day, kind, amount, description, category?` | `{ day, balanceAfter }` |
-| `confirmRecurring` | POST | `month?, recurringId, day?, amount?` | `{ day, balanceAfter }` |
+| `confirmRecurring` | POST | `month?, recurringId, name, day?, amount?` | `{ day, balanceAfter }` |
 
-`confirmRecurring`'s `day`/`amount` are optional overrides for the one
-instance being confirmed (e.g. a paycheck that landed on a different Friday,
-or a bill with a different amount this month) — the recurring template
-itself is never changed.
+Recurring items are driven by the month's real rows, not the `BLANK` template,
+so a paycheck on the 11th shows on the 11th at its real amount. An item stays
+pending until it is confirmed; confirming marks its description cell with a
+cell note ("Confirmed in the budget app"). In-sheet ids look like
+`deposit:27` (kind and row); `name` is checked against the row so a stale list
+can't change the wrong one.
 
-Responses are always HTTP 200 with `{ ok: boolean, data? , error? }` —
-Apps Script can't set arbitrary HTTP status codes, so check `ok`, not the
-HTTP status.
+`confirmRecurring`'s `day`/`amount` are optional overrides (a shifted payday, a
+bill with a different amount). An item already in the sheet is updated in
+place, or moved if the day changed - never duplicated - and a paycheck move
+re-sums Total Pay. A template item the month is missing is added as a new row.
 
 ## Not yet implemented
 

@@ -86,6 +86,7 @@ function addTransaction(ss, monthName, transaction) {
 
   sheet.getRange(row, section.amountCol).setValue(signedAmount);
   sheet.getRange(row, section.descriptionCol).setValue(transaction.description);
+  sheet.getRange(row, section.descriptionCol).setNote(transaction.confirmed ? CONFIRMED_NOTE : null);
   if (section.categoryCol && transaction.category) {
     sheet.getRange(row, section.categoryCol).setValue(transaction.category);
   }
@@ -110,9 +111,23 @@ function addTransaction(ss, monthName, transaction) {
   };
 }
 
-/** Looks up a recurring item by id (from getRecurringItems) and posts it into the given month. Day/amount can be overridden (e.g. a shifted payday or a bill with a varying amount). */
+/**
+ * Confirms a recurring item for the month. Day and amount can be overridden
+ * (a shifted payday, a bill with a different amount), and the row is marked
+ * confirmed with a cell note.
+ *
+ * An item already in the sheet (id "kind:row") is updated in place, or moved
+ * if the day changed - never duplicated. A BLANK template item the month is
+ * missing (any other id) is added as a new row.
+ */
 function confirmRecurringItem(ss, monthName, recurringId, overrides) {
   overrides = overrides || {};
+
+  var inSheet = /^(payment|purchase|deposit):(\d+)$/.exec(recurringId);
+  if (inSheet) {
+    return confirmSheetRecurring(ss, monthName, inSheet[1], Number(inSheet[2]), overrides);
+  }
+
   var items = getRecurringItems(ss);
   var match = items.filter(function (item) {
     return item.id === recurringId;
@@ -127,5 +142,58 @@ function confirmRecurringItem(ss, monthName, recurringId, overrides) {
     description: match.name,
     category: match.category,
     isRecurring: true,
+    confirmed: true,
+  });
+}
+
+function confirmSheetRecurring(ss, monthName, kind, row, overrides) {
+  var sheet = getMonthSheet(ss, monthName);
+  var layout = getGridLayout(sheet);
+  var section = layout.sections[SECTION_BY_KIND[kind]];
+  var staleMessage = 'The sheet changed since it was loaded. Refresh and try again.';
+
+  if (row < layout.dataStartRow || row > layout.dataEndRow) throw new Error(staleMessage);
+
+  var descCell = sheet.getRange(row, section.descriptionCol);
+  var name = String(descCell.getValue() || '').trim();
+  if (!name || !isRecurringBackground(descCell.getBackground())) throw new Error(staleMessage);
+  if (overrides.name && String(overrides.name).trim() !== name) throw new Error(staleMessage);
+
+  var amountCell = sheet.getRange(row, section.amountCol);
+  var currentAmount = Math.abs(Number(amountCell.getValue()));
+  var currentDay = getRowDays(sheet, layout)[row - layout.dataStartRow];
+  var newDay = overrides.day || currentDay;
+  var newAmount = overrides.amount || currentAmount;
+
+  if (newDay === currentDay) {
+    amountCell.setValue(kind === 'deposit' ? newAmount : -newAmount);
+    descCell.setNote(CONFIRMED_NOTE);
+    if (kind === 'deposit') refreshTotalPay(sheet);
+    SpreadsheetApp.flush();
+    return { day: currentDay, row: row, balanceAfter: sheet.getRange(row, layout.totalCol).getValue() };
+  }
+
+  // Moving to another day. Check the destination first, so a bad day can't
+  // leave the original row already cleared.
+  if (!getDayRows(sheet, layout)[newDay]) {
+    throw new Error('Day ' + newDay + ' was not found in ' + monthName + '.');
+  }
+  var categoryCell = section.categoryCol ? sheet.getRange(row, section.categoryCol) : null;
+  var category = categoryCell ? String(categoryCell.getValue() || '').trim() : '';
+
+  amountCell.clearContent();
+  descCell.clearContent();
+  descCell.setNote(null);
+  descCell.setBackground('#ffffff');
+  if (categoryCell) categoryCell.clearContent();
+
+  return addTransaction(ss, monthName, {
+    day: newDay,
+    kind: kind,
+    amount: newAmount,
+    description: name,
+    category: category || undefined,
+    isRecurring: true,
+    confirmed: true,
   });
 }

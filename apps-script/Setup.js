@@ -241,3 +241,103 @@ function debugRecurringDetection() {
     }
   });
 }
+
+/** Read-only: logs the recurring list the app will show for a month. */
+function previewRecurring(monthName) {
+  var ss = getSpreadsheet();
+  var items = getRecurringForMonth(ss, monthName || getCurrentMonthName());
+  items.forEach(function (item) {
+    Logger.log(
+      'day ' + item.dayOfMonth + ' | ' + item.kind + ' | ' + item.name + ' | ' + item.amount +
+        ' | ' + (item.inSheet ? 'in sheet' : 'MISSING from month') + ' | ' + (item.confirmed ? 'confirmed' : 'pending') +
+        ' | ' + item.id
+    );
+  });
+}
+
+function previewRecurringDecember() {
+  previewRecurring('December');
+}
+
+/**
+ * Exercises confirmRecurringItem (in place, move, and a paycheck move that
+ * must re-sum Total Pay) on a throwaway copy of the spreadsheet, checks the
+ * results, and trashes the copy. Your real spreadsheet is only read.
+ */
+function testRecurringOnScratchCopy() {
+  var live = getSpreadsheet();
+  var file = DriveApp.getFileById(live.getId()).makeCopy('SCRATCH - safe to delete');
+  var failures = [];
+  function check(label, ok, detail) {
+    Logger.log((ok ? 'PASS ' : 'FAIL ') + label + (detail ? ' - ' + detail : ''));
+    if (!ok) failures.push(label);
+  }
+
+  try {
+    var ss = SpreadsheetApp.openById(file.getId());
+    var month = 'December';
+    var sheet = getMonthSheet(ss, month);
+    var summary = getSummaryBlockLayout(sheet);
+    var eom = function () { return findEndOfMonthBalance(sheet); };
+    var find = function (list, name, kind) {
+      return list.filter(function (i) { return i.name === name && i.kind === kind; })[0];
+    };
+    var round = function (n) { return Math.round(n * 100) / 100; };
+
+    var list = getRecurringForMonth(ss, month);
+    var startEom = eom();
+    var startA6 = sheet.getRange(summary.accountAsOfValueRow, summary.accountAsOfValueCol).getValue();
+    check('every item starts pending', list.every(function (i) { return !i.confirmed; }));
+
+    // 1. In place: new amount, same day.
+    var mortgage = find(list, 'Mortgage', 'payment');
+    confirmRecurringItem(ss, month, mortgage.id, { name: 'Mortgage', amount: mortgage.amount + 10 });
+    var afterInPlace = getRecurringForMonth(ss, month);
+    var m2 = find(afterInPlace, 'Mortgage', 'payment');
+    check('in place: confirmed', m2.confirmed === true);
+    check('in place: same day', m2.dayOfMonth === mortgage.dayOfMonth, m2.dayOfMonth);
+    check('in place: amount updated', round(m2.amount) === round(mortgage.amount + 10), m2.amount);
+    check('in place: no duplicate row', afterInPlace.length === list.length, afterInPlace.length + ' vs ' + list.length);
+    check('in place: balance moved by the difference', round(eom()) === round(startEom - 10), eom() + ' vs ' + (startEom - 10));
+
+    // 2. Move a payment to another day.
+    var car = find(afterInPlace, 'Car Payment', 'payment');
+    confirmRecurringItem(ss, month, car.id, { name: 'Car Payment', day: 6 });
+    var afterMove = getRecurringForMonth(ss, month);
+    var c2 = find(afterMove, 'Car Payment', 'payment');
+    check('move: now on day 6', c2.dayOfMonth === 6, c2.dayOfMonth);
+    check('move: confirmed', c2.confirmed === true);
+    check('move: only one Car Payment', afterMove.filter(function (i) { return i.name === 'Car Payment'; }).length === 1);
+    check('move: balance unchanged', round(eom()) === round(startEom - 10), eom());
+
+    // 3. Move a paycheck: Total Pay must follow it.
+    var pay = afterMove.filter(function (i) { return i.kind === 'deposit'; }).pop();
+    var targetDay = pay.dayOfMonth - 1;
+    confirmRecurringItem(ss, month, pay.id, { name: pay.name, day: targetDay });
+    var afterPay = getRecurringForMonth(ss, month);
+    var movedPay = afterPay.filter(function (i) { return i.kind === 'deposit' && i.dayOfMonth === targetDay; })[0];
+    check('paycheck: moved to day ' + targetDay, !!movedPay && movedPay.confirmed);
+    var totalPayCell = sheet.getRange(summary.totalPayRow, summary.totalPayValueCol);
+    var expectedPay = afterPay
+      .filter(function (i) { return i.kind === 'deposit'; })
+      .reduce(function (sum, i) { return sum + i.amount; }, 0);
+    check('paycheck: Total Pay re-summed', round(totalPayCell.getValue()) === round(expectedPay), totalPayCell.getFormula() + ' = ' + totalPayCell.getValue());
+    check('paycheck: balance unchanged', round(eom()) === round(startEom - 10), eom());
+
+    // 4. A stale id must fail without touching anything.
+    var threw = false;
+    try {
+      confirmRecurringItem(ss, month, 'payment:' + mortgage.id.split(':')[1], { name: 'Not The Mortgage' });
+    } catch (err) {
+      threw = true;
+    }
+    check('stale name is rejected', threw);
+
+    var a6 = sheet.getRange(summary.accountAsOfValueRow, summary.accountAsOfValueCol).getValue();
+    check('Account as of untouched', round(a6) === round(startA6), a6);
+  } finally {
+    file.setTrashed(true);
+    Logger.log('Scratch copy trashed.');
+  }
+  Logger.log(failures.length ? 'FAILED: ' + failures.join('; ') : 'ALL CHECKS PASSED');
+}
