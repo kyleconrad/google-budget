@@ -34,7 +34,7 @@ export function TransactionTable({ summary }: TransactionTableProps) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-14">Day</TableHead>
+          <TableHead className="w-14">Date</TableHead>
           <TableHead>Description</TableHead>
           <TableHead>Type</TableHead>
           <TableHead>Category</TableHead>
