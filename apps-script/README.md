@@ -69,6 +69,43 @@ npx @google/clasp redeploy <deploymentId> --versionNumber <N>
 steps means your changes exist in the editor but the live app keeps running
 the old code — this bit us once already during initial development.
 
+## Yearly rollover
+
+Run from the Apps Script editor (these are deliberately not exposed over the
+web app). The current spreadsheet is only ever read; every write goes to a
+copy, and the app keeps using the old spreadsheet until the final step.
+
+1. `previewRollover()` - read-only. Shows the new year, new file name, the
+   December ending balance being carried over, and warnings (e.g. a leap
+   year, where February's grid would need a row added by hand).
+2. `runRollover()` - copies the spreadsheet (into the same Drive folder, with
+   the year in the name bumped), then in the copy only:
+   - sets `BLANK!B1` to the next year (every month's B1 is `=BLANK!B1`)
+   - removes any extra rows added for same-day transactions
+   - resets each month's Date-through-Deposits columns from `BLANK` (values,
+     green highlights, dropdowns), and re-links recurring amounts to
+     `=BLANK!<cell>` like the month tabs already do (toggle with
+     `ROLLOVER.LINK_RECURRING_TO_BLANK` in `Config.js`)
+   - copies `BLANK`'s Total Pay formula, since it sums specific paycheck rows
+   - writes December's ending balance into January's "Account as of" (the one
+     value that can't be a formula across files)
+   - leaves each month's Total column, footer, and "Account as of" links alone
+   - reads everything back and logs any formula errors or a balance mismatch
+3. Open the new file and check it, then `activateRolloverSpreadsheet()`.
+   This switches `SPREADSHEET_ID` to the copy and saves the old id as
+   `PREVIOUS_SPREADSHEET_ID`.
+
+`clearPendingRollover()` forgets an unwanted copy (trash the file in Drive
+yourself); `runRollover()` refuses to run while one is pending.
+
+Run it after December is finished, since January's starting balance is
+December's ending balance at that moment. Running it earlier is safe for a
+dry run - just clear and re-run on the real day.
+
+Known limitation: Total Pay (`B3`) is a formula over fixed paycheck rows
+(e.g. `=K7+K21`), so a paycheck confirmed on a different day via the app
+isn't counted in it until that formula is updated.
+
 ## Diagnostics
 
 If you ever change the sheet's structure (new columns, renamed labels,
@@ -84,6 +121,9 @@ editor and check the execution log:
 - `dumpFormulas("December", 28, 40)` — raw formula text (not just computed
   values) for a row range, useful when the footer/Total column math looks
   off after a structural change.
+- `inspectRolloverShape()` — read-only per-tab summary (grid size, header
+  cells and their formulas, formula vs. literal counts) for checking that
+  month tabs still match what the rollover expects.
 
 ## API
 
@@ -111,6 +151,4 @@ HTTP status.
 
 ## Not yet implemented
 
-The yearly rollover (duplicate spreadsheet, carry December's ending balance
-into January, reset transaction grids, reseed recurring rows) is a planned
-follow-up, not part of this pass.
+Nothing in the backend. See "Yearly rollover" above for the last piece.

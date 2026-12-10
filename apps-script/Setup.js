@@ -111,6 +111,77 @@ function introspectMonth(monthName) {
   }
 }
 
+/**
+ * Read-only: summarizes the shape of every tab (grid size, header/summary
+ * cells and their formulas, how many grid cells are formulas vs. literals,
+ * how many rows are green) so the yearly rollover can be designed against
+ * the sheet's real structure instead of assumptions. Changes nothing.
+ */
+function inspectRolloverShape() {
+  var ss = getSpreadsheet();
+  ss.getSheets().forEach(function (sheet) {
+    var name = sheet.getName();
+    try {
+      var layout = getGridLayout(sheet);
+      var numRows = layout.dataEndRow - layout.dataStartRow + 1;
+      var cell = function (a1) {
+        var r = sheet.getRange(a1);
+        return a1 + '="' + r.getDisplayValue() + '"' + (r.getFormula() ? ' [' + r.getFormula() + ']' : '');
+      };
+
+      var blankLinks = 0;
+      var otherFormulas = 0;
+      var literals = 0;
+      var greenRows = 0;
+      Object.keys(layout.sections).forEach(function (label) {
+        var s = layout.sections[label];
+        var cols = [s.amountCol, s.descriptionCol].concat(s.categoryCol ? [s.categoryCol] : []);
+        cols.forEach(function (col) {
+          var formulas = sheet.getRange(layout.dataStartRow, col, numRows, 1).getFormulas();
+          var values = sheet.getRange(layout.dataStartRow, col, numRows, 1).getValues();
+          for (var i = 0; i < numRows; i++) {
+            if (formulas[i][0]) {
+              if (formulas[i][0].indexOf('BLANK!') !== -1) blankLinks++;
+              else otherFormulas++;
+            } else if (values[i][0] !== '') {
+              literals++;
+            }
+          }
+        });
+        var bgs = sheet.getRange(layout.dataStartRow, s.descriptionCol, numRows, 1).getBackgrounds();
+        bgs.forEach(function (bg) {
+          if (isRecurringBackground(bg[0])) greenRows++;
+        });
+      });
+
+      var dateFormulas = sheet
+        .getRange(layout.dataStartRow, layout.dateCol, numRows, 1)
+        .getFormulas()
+        .filter(function (f) {
+          return f[0];
+        }).length;
+      var dates = sheet
+        .getRange(layout.dataStartRow, layout.dateCol, numRows, 1)
+        .getValues()
+        .map(function (v) {
+          return v[0];
+        });
+
+      Logger.log(
+        '[' + name + '] gridRows=' + numRows +
+          ' | ' + cell('A1') + ' ' + cell('B1') + ' ' + cell('A5') + ' ' + cell('A6') + ' ' + cell('B3') +
+          ' | grid: blankLinks=' + blankLinks + ' otherFormulas=' + otherFormulas + ' literals=' + literals +
+          ' greenCells=' + greenRows + ' dateFormulas=' + dateFormulas +
+          ' dates(first/last)=' + dates[0] + '/' + dates[dates.length - 1] +
+          ' | sampleTotalFormula(row' + layout.dataStartRow + ')=' +
+          sheet.getRange(layout.dataStartRow, layout.totalCol).getFormula()
+      );
+    } catch (err) {
+      Logger.log('[' + name + '] not a month-shaped tab or failed: ' + err.message);
+    }
+  });
+}
+
 /** Dumps the actual formula text (not just computed values) for a row range — useful when debugging footer/Total column behavior. */
 function dumpFormulas(monthName, startRow, endRow) {
   var ss = getSpreadsheet();

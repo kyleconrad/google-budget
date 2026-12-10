@@ -31,4 +31,19 @@ var CONFIG = {
 var PROP_KEYS = {
   SPREADSHEET_ID: 'SPREADSHEET_ID',
   AUTH_TOKEN: 'AUTH_TOKEN',
+  NEXT_SPREADSHEET_ID: 'NEXT_SPREADSHEET_ID',
+  PREVIOUS_SPREADSHEET_ID: 'PREVIOUS_SPREADSHEET_ID',
+};
+
+var MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+var ROLLOVER = {
+  // Cell on BLANK holding the 2-digit year; every month tab's B1 is =BLANK!B1.
+  YEAR_CELL: 'B1',
+  // Recreate the "=BLANK!<amount cell>" links your month tabs use for fixed
+  // recurring bills, instead of pasting plain numbers.
+  LINK_RECURRING_TO_BLANK: true,
 };

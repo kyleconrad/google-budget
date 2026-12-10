@@ -9,9 +9,10 @@ Frontend and backend are both working end-to-end against the real spreadsheet:
 reading the live balance/transactions, adding a transaction (including two
 transactions on the same day), and confirming a recurring item (with
 editable day/amount, for things like a shifted payday) all write correctly to
-the actual sheet. Dark mode is supported. Not yet done: the yearly rollover
-automation, and deploying the frontend to GitHub Pages (currently only
-verified locally).
+the actual sheet. Dark mode is supported. The yearly rollover runs from the Apps
+Script editor (see [apps-script/README.md](./apps-script/README.md)). Not yet
+done: deploying the frontend to GitHub Pages (currently only verified
+locally).
 
 ## Stack
 
