@@ -52,7 +52,7 @@ export function Dashboard({
       </div>
 
       <Tabs defaultValue="activity">
-        <TabsList>
+        <TabsList variant="line" className="p-0">
           <TabsTrigger value="activity">This Month</TabsTrigger>
           <TabsTrigger value="recurring">Recurring</TabsTrigger>
         </TabsList>
