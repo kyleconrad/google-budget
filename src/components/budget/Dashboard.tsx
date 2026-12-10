@@ -51,7 +51,7 @@ export function Dashboard({
         <BalanceCard summary={summary} />
       </div>
 
-      <Tabs defaultValue="activity">
+      <Tabs defaultValue="activity" className="gap-4">
         <TabsList variant="line" className="p-0">
           <TabsTrigger value="activity">This Month</TabsTrigger>
           <TabsTrigger value="recurring">Recurring</TabsTrigger>
