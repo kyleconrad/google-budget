@@ -6,13 +6,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ApiCategories } from "@/lib/api";
 import type { MonthSummary, RecurringItem, Transaction } from "@/types/budget";
 
+const todayFormatter = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+
 interface DashboardProps {
   summary: MonthSummary;
   recurringItems: RecurringItem[];
   categories: ApiCategories;
   postedRecurringIds: Set<string>;
   onAddTransaction: (transaction: Omit<Transaction, "id">) => void;
-  onConfirmRecurring: (item: RecurringItem, overrides: { day: number; amount: number }) => void;
+  onConfirmRecurring: (
+    item: RecurringItem,
+    overrides: { day: number; amount: number },
+  ) => void;
 }
 
 export function Dashboard({
@@ -26,8 +35,13 @@ export function Dashboard({
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Budget</h1>
-        <AddTransactionDialog categories={categories} onAdd={onAddTransaction} />
+        <h1 className="text-2xl font-semibold">
+          {todayFormatter.format(new Date())}
+        </h1>
+        <AddTransactionDialog
+          categories={categories}
+          onAdd={onAddTransaction}
+        />
       </header>
 
       <div className="mb-6">
@@ -43,7 +57,11 @@ export function Dashboard({
           <TransactionTable summary={summary} />
         </TabsContent>
         <TabsContent value="recurring">
-          <RecurringList items={recurringItems} postedIds={postedRecurringIds} onPost={onConfirmRecurring} />
+          <RecurringList
+            items={recurringItems}
+            postedIds={postedRecurringIds}
+            onPost={onConfirmRecurring}
+          />
         </TabsContent>
       </Tabs>
     </div>
