@@ -67,14 +67,12 @@ export function RecurringList({
                 className={cn(
                   "flex items-center justify-between gap-3 rounded-md border px-4 py-2",
                   item.kind === "deposit"
-                    ? [
-                        "bg-emerald-500/10",
-                        posted ? "border-emerald-500/20" : "border-emerald-500",
-                      ]
-                    : [
-                        "bg-red-500/10",
-                        posted ? "border-red-500/20" : "border-red-500",
-                      ],
+                    ? posted
+                      ? "border-emerald-500/20 bg-emerald-500/5"
+                      : "border-emerald-500 bg-emerald-500/10"
+                    : posted
+                      ? "border-red-500/20 bg-red-500/5"
+                      : "border-red-500 bg-red-500/10",
                 )}
               >
                 <div className="min-w-0">
