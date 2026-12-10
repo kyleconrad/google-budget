@@ -89,11 +89,14 @@ export function RecurringList({
                     {formatCurrency(item.amount)}
                   </span>
                   {posted ? (
-                    <Badge variant="outline">Posted</Badge>
+                    <Badge variant="outline" className="h-8 w-20">
+                      Posted
+                    </Badge>
                   ) : (
                     <Button
                       size="sm"
                       variant="secondary"
+                      className="w-20"
                       onClick={() => openConfirm(item)}
                     >
                       Confirm
