@@ -57,7 +57,7 @@ export function RecurringList({
 
   return (
     <>
-      <Card>
+      <Card className="bg-transparent">
         <CardContent className="space-y-2">
           {sorted.map((item) => {
             const posted = postedIds.has(item.id);
