@@ -88,20 +88,20 @@ export function RecurringList({
                   <span className="tabular-nums text-sm">
                     {formatCurrency(item.amount)}
                   </span>
-                  {posted ? (
-                    <Badge variant="outline" className="h-8 w-20">
-                      Posted
-                    </Badge>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="w-20"
-                      onClick={() => openConfirm(item)}
-                    >
-                      Confirm
-                    </Button>
-                  )}
+                  <div className="flex w-20 justify-center">
+                    {posted ? (
+                      <Badge variant="outline">Posted</Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => openConfirm(item)}
+                      >
+                        Confirm
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
