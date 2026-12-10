@@ -79,7 +79,7 @@ export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialog
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-2">
             <div className="grid gap-2">
               <Label htmlFor="tx-day">Date</Label>
               <Input
@@ -94,7 +94,7 @@ export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialog
             <div className="grid gap-2">
               <Label htmlFor="tx-type">Type</Label>
               <Select value={kind} onValueChange={(value) => setKind(value as TransactionKind)}>
-                <SelectTrigger id="tx-type">
+                <SelectTrigger id="tx-type" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -114,7 +114,7 @@ export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialog
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-2">
             <div className="grid gap-2">
               <Label htmlFor="tx-amount">Amount</Label>
               <Input
@@ -135,7 +135,7 @@ export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialog
                 onValueChange={setCategory}
                 disabled={categoryOptions.length === 0}
               >
-                <SelectTrigger id="tx-category">
+                <SelectTrigger id="tx-category" className="w-full">
                   <SelectValue placeholder={categoryOptions.length ? "Select category" : "N/A"} />
                 </SelectTrigger>
                 <SelectContent>

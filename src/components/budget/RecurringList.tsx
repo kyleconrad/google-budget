@@ -120,7 +120,7 @@ export function RecurringList({
               or a bill that isn't always the same amount), then confirm.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-2">
             <div className="grid gap-2">
               <Label htmlFor="recurring-day">Date</Label>
               <Input
