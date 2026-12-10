@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { RecurringItem } from "@/types/budget";
 
 interface RecurringListProps {
@@ -56,7 +57,10 @@ export function RecurringList({ items, postedIds, onPost }: RecurringListProps) 
             return (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-md border bg-emerald-50 px-3 py-2 dark:bg-emerald-950/30"
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-md border px-3 py-2",
+                  item.kind === "deposit" ? "bg-emerald-500/10" : "bg-red-500/10",
+                )}
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{item.name}</p>

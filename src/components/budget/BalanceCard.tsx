@@ -31,7 +31,7 @@ export function BalanceCard({ summary }: BalanceCardProps) {
         </div>
         <div>
           <span className="block text-xs uppercase tracking-wide">Monthly Activity</span>
-          <span className={`tabular-nums ${activityIsPositive ? "text-emerald-600" : "text-red-600"}`}>
+          <span className={`tabular-nums ${activityIsPositive ? "text-emerald-400" : "text-red-400"}`}>
             {activityIsPositive ? "+" : ""}
             {formatCurrency(activity)}
           </span>

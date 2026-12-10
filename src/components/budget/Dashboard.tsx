@@ -2,7 +2,6 @@ import { AddTransactionDialog } from "@/components/budget/AddTransactionDialog";
 import { BalanceCard } from "@/components/budget/BalanceCard";
 import { RecurringList } from "@/components/budget/RecurringList";
 import { TransactionTable } from "@/components/budget/TransactionTable";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ApiCategories } from "@/lib/api";
 import type { MonthSummary, RecurringItem, Transaction } from "@/types/budget";
@@ -28,10 +27,7 @@ export function Dashboard({
     <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Budget</h1>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <AddTransactionDialog categories={categories} onAdd={onAddTransaction} />
-        </div>
+        <AddTransactionDialog categories={categories} onAdd={onAddTransaction} />
       </header>
 
       <div className="mb-6">
