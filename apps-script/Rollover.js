@@ -71,6 +71,21 @@ function planRollover(ss) {
     decemberEnd = findEndOfMonthBalance(ss.getSheetByName('December'));
   }
 
+  var schedule = null;
+  var anchor = getPaycheckAnchor();
+  if (anchor === null) {
+    warnings.push(
+      'No paycheck anchor is set, so paychecks keep BLANK\'s days. Run setPaycheckAnchor("YYYY-MM-DD") with any real paycheck date to generate the biweekly schedule.'
+    );
+  } else {
+    schedule = computePaycheckSchedule(anchor, newFullYear);
+    try {
+      getPaycheckTemplate(blank);
+    } catch (err) {
+      blockers.push(err.message);
+    }
+  }
+
   return {
     oldYY: oldYY,
     newYY: newYY,
@@ -79,6 +94,7 @@ function planRollover(ss) {
     newName: buildRolloverName(ss.getName(), oldFullYear, newFullYear),
     decemberEnd: decemberEnd,
     months: months,
+    schedule: schedule,
     blockers: blockers,
     warnings: warnings,
   };
@@ -89,12 +105,22 @@ function previewRollover() {
   Logger.log('Year: ' + plan.oldYY + ' -> ' + plan.newYY);
   Logger.log('New file name: "' + plan.newName + '"');
   Logger.log('December End of Month (carried into new January "Account as of"): ' + plan.decemberEnd);
-  plan.months.forEach(function (m) {
+  plan.months.forEach(function (m, index) {
     if (!m.gridRows) return;
+    var paychecks = '';
+    if (plan.schedule) {
+      paychecks =
+        ' | paychecks: ' +
+        (plan.schedule[index]
+          .map(function (day) {
+            return day + ' (' + weekdayName(Date.UTC(plan.newFullYear, index, day)) + ')';
+          })
+          .join(', ') || 'none');
+    }
     Logger.log(
       m.name + ': ' + m.dayRows + ' day rows' +
         (m.extraRows ? ', ' + m.extraRows + ' extra same-day row(s) will be removed' : '') +
-        ' -> reset from BLANK'
+        paychecks
     );
   });
   plan.warnings.forEach(function (w) {
@@ -180,13 +206,7 @@ function resetMonthFromBlank(sheet, blank) {
     });
   }
 
-  // Total Pay is a formula over specific paycheck rows; those rows just
-  // changed, so it has to come from BLANK's version too.
-  var summary = getSummaryBlockLayout(blank);
-  blank
-    .getRange(summary.totalPayRow, summary.totalPayValueCol)
-    .copyTo(sheet.getRange(summary.totalPayRow, summary.totalPayValueCol), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
-
+  // Total Pay is rebuilt by refreshTotalPay() after the paychecks are placed.
   return copyRows;
 }
 
@@ -222,9 +242,53 @@ function verifyRolloverCopy(newSs, plan) {
 
     Logger.log(
       name + ': year=' + year + ' rows=' + gridRows + ' accountAsOf=' + startCell.getDisplayValue().trim() +
+        ' totalPay=' + sheet.getRange(summary.totalPayRow, summary.totalPayValueCol).getDisplayValue().trim() +
+        ' [' + sheet.getRange(summary.totalPayRow, summary.totalPayValueCol).getFormula() + ']' +
         ' endOfMonth=' + end
     );
   });
+  return problems;
+}
+
+function buildRolloverCopy(newSs, plan) {
+  var blank = getBlankSheet(newSs);
+  blank.getRange(ROLLOVER.YEAR_CELL).setValue(plan.newYY);
+
+  var template = plan.schedule ? getPaycheckTemplate(blank) : null;
+  var paycheckColor = plan.schedule ? getRecurringColor(newSs, 'Deposits') : null;
+  var paycheckWarnings = [];
+
+  MONTH_NAMES.forEach(function (name, index) {
+    var sheet = newSs.getSheetByName(name);
+    var removed = removeExtraGridRows(sheet);
+    var copied = resetMonthFromBlank(sheet, blank);
+    if (plan.schedule) {
+      paycheckWarnings = paycheckWarnings.concat(
+        populatePaychecks(sheet, blank, template, plan.schedule[index], paycheckColor)
+      );
+    }
+    var paycheckRefs = refreshTotalPay(sheet);
+    Logger.log(
+      name + ': removed ' + removed + ' extra row(s), reset ' + copied + ' day rows from BLANK, ' +
+        paycheckRefs.length + ' paycheck(s) in Total Pay'
+    );
+  });
+
+  // January's starting balance can't be a formula across files, so it's the
+  // one value carried over explicitly.
+  var january = newSs.getSheetByName('January');
+  var janSummary = getSummaryBlockLayout(january);
+  january.getRange(janSummary.accountAsOfValueRow, janSummary.accountAsOfValueCol).setValue(plan.decemberEnd);
+
+  var problems = verifyRolloverCopy(newSs, plan).concat(paycheckWarnings);
+  if (problems.length) {
+    problems.forEach(function (p) {
+      Logger.log('PROBLEM: ' + p);
+    });
+    Logger.log('The copy was created but has problems - inspect it before activating: ' + newSs.getUrl());
+  } else {
+    Logger.log('Verification passed.');
+  }
   return problems;
 }
 
@@ -252,35 +316,19 @@ function runRollover() {
   var newSs = SpreadsheetApp.openById(copyFile.getId());
   Logger.log('Created copy "' + plan.newName + '": ' + newSs.getUrl());
 
-  var blank = getBlankSheet(newSs);
-  blank.getRange(ROLLOVER.YEAR_CELL).setValue(plan.newYY);
-
-  MONTH_NAMES.forEach(function (name) {
-    var sheet = newSs.getSheetByName(name);
-    var removed = removeExtraGridRows(sheet);
-    var copied = resetMonthFromBlank(sheet, blank);
-    Logger.log(name + ': removed ' + removed + ' extra row(s), reset ' + copied + ' day rows from BLANK');
-  });
-
-  // January's starting balance can't be a formula across files, so it's the
-  // one value carried over explicitly.
-  var january = newSs.getSheetByName('January');
-  var janSummary = getSummaryBlockLayout(january);
-  january.getRange(janSummary.accountAsOfValueRow, janSummary.accountAsOfValueCol).setValue(plan.decemberEnd);
-
-  var problems = verifyRolloverCopy(newSs, plan);
-  if (problems.length) {
-    problems.forEach(function (p) {
-      Logger.log('PROBLEM: ' + p);
-    });
-    Logger.log('The copy was created but has problems - inspect it before activating: ' + newSs.getUrl());
-  } else {
-    Logger.log('Verification passed.');
+  var problems;
+  try {
+    problems = buildRolloverCopy(newSs, plan);
+  } catch (err) {
+    // Don't leave a half-built copy behind for the next attempt to trip over.
+    copyFile.setTrashed(true);
+    Logger.log('Rollover failed; trashed the partial copy. ' + err.message);
+    throw err;
   }
 
   props.setProperty(PROP_KEYS.NEXT_SPREADSHEET_ID, newSs.getId());
   Logger.log('Pending. The app is STILL using the old spreadsheet. Review the copy, then run activateRolloverSpreadsheet().');
-  return { url: newSs.getUrl(), problems: problems };
+  return { url: newSs.getUrl(), problems: problems, plan: plan };
 }
 
 function activateRolloverSpreadsheet() {

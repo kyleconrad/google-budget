@@ -33,6 +33,7 @@ var PROP_KEYS = {
   AUTH_TOKEN: 'AUTH_TOKEN',
   NEXT_SPREADSHEET_ID: 'NEXT_SPREADSHEET_ID',
   PREVIOUS_SPREADSHEET_ID: 'PREVIOUS_SPREADSHEET_ID',
+  PAYCHECK_ANCHOR: 'PAYCHECK_ANCHOR',
 };
 
 var MONTH_NAMES = [
@@ -46,4 +47,7 @@ var ROLLOVER = {
   // Recreate the "=BLANK!<amount cell>" links your month tabs use for fixed
   // recurring bills, instead of pasting plain numbers.
   LINK_RECURRING_TO_BLANK: true,
+  // The January 1 trigger switches the app to the new spreadsheet itself when
+  // verification passes. If false, it only prepares the copy and emails you.
+  AUTO_ACTIVATE: true,
 };

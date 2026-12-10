@@ -95,10 +95,17 @@ function addTransaction(ss, monthName, transaction) {
     sheet.getRange(row, section.descriptionCol).setBackground(color);
   }
 
+  // Total Pay sums the green deposit rows, so a new or moved paycheck has to
+  // be reflected in it.
+  if (transaction.kind === 'deposit') {
+    refreshTotalPay(sheet);
+  }
+
   SpreadsheetApp.flush();
 
   return {
     day: transaction.day,
+    row: row,
     balanceAfter: sheet.getRange(row, layout.totalCol).getValue(),
   };
 }

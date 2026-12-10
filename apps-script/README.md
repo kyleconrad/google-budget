@@ -71,40 +71,66 @@ the old code — this bit us once already during initial development.
 
 ## Yearly rollover
 
-Run from the Apps Script editor (these are deliberately not exposed over the
-web app). The current spreadsheet is only ever read; every write goes to a
-copy, and the app keeps using the old spreadsheet until the final step.
+It runs by itself on January 1 (see "Automatic rollover" below), and can also
+be run by hand from the Apps Script editor. It never writes to the current
+spreadsheet: all writes go to a copy, and the app keeps using the old
+spreadsheet until the switch.
 
 1. `previewRollover()` - read-only. Shows the new year, new file name, the
-   December ending balance being carried over, and warnings (e.g. a leap
-   year, where February's grid would need a row added by hand).
-2. `runRollover()` - copies the spreadsheet (into the same Drive folder, with
-   the year in the name bumped), then in the copy only:
+   December ending balance being carried over, each month's paycheck days,
+   and warnings (e.g. a leap year, where February's grid would need a row
+   added by hand).
+2. `runRollover()` - copies the spreadsheet (same Drive folder, year bumped in
+   the name), then in the copy only:
    - sets `BLANK!B1` to the next year (every month's B1 is `=BLANK!B1`)
    - removes any extra rows added for same-day transactions
    - resets each month's Date-through-Deposits columns from `BLANK` (values,
      green highlights, dropdowns), and re-links recurring amounts to
      `=BLANK!<cell>` like the month tabs already do (toggle with
      `ROLLOVER.LINK_RECURRING_TO_BLANK` in `Config.js`)
-   - copies `BLANK`'s Total Pay formula, since it sums specific paycheck rows
+   - places each month's paychecks on the biweekly schedule (below)
+   - rebuilds Total Pay from those paychecks
    - writes December's ending balance into January's "Account as of" (the one
      value that can't be a formula across files)
    - leaves each month's Total column, footer, and "Account as of" links alone
-   - reads everything back and logs any formula errors or a balance mismatch
-3. Open the new file and check it, then `activateRolloverSpreadsheet()`.
-   This switches `SPREADSHEET_ID` to the copy and saves the old id as
-   `PREVIOUS_SPREADSHEET_ID`.
+   - reads everything back and logs any formula errors or a balance mismatch;
+     if the build throws, the partial copy is trashed
+3. `activateRolloverSpreadsheet()` - switches `SPREADSHEET_ID` to the copy and
+   saves the old id as `PREVIOUS_SPREADSHEET_ID`.
 
 `clearPendingRollover()` forgets an unwanted copy (trash the file in Drive
-yourself); `runRollover()` refuses to run while one is pending.
+yourself). `runRollover()` and the automatic job both refuse to run while a
+copy is pending, so clear any test copy before January 1.
 
-Run it after December is finished, since January's starting balance is
-December's ending balance at that moment. Running it earlier is safe for a
-dry run - just clear and re-run on the real day.
+### Paychecks and Total Pay
 
-Known limitation: Total Pay (`B3`) is a formula over fixed paycheck rows
-(e.g. `=K7+K21`), so a paycheck confirmed on a different day via the app
-isn't counted in it until that formula is updated.
+A paycheck is any Deposits row with the recurring (green) highlight. Total Pay
+is rebuilt as a plain sum of those rows' amounts (e.g. `=K11+K25`, or three
+terms in a three-paycheck month). The app does this after every deposit it
+writes, so a paycheck confirmed on any day is counted.
+
+Set one real paycheck date as the script property `PAYCHECK_ANCHOR`
+(Project Settings -> Script properties, e.g. `2026-12-11`). Every other
+paycheck is exactly 14 days from it, so the rollover writes all of next year's
+paychecks onto the right day in each tab, including the months that get a
+third one. The description and amount come from `BLANK`'s green deposit row.
+Without an anchor, paychecks keep `BLANK`'s days. Bank-holiday shifts are
+still adjusted by hand.
+
+### Automatic rollover
+
+Run `installRolloverTrigger()` once (and `sendTestRolloverEmail()` to check the
+email path). A daily trigger around 1am runs `autoRollover()`, which does
+nothing except in January while the spreadsheet is still on last year. On
+success it activates the new spreadsheet and emails you (set
+`ROLLOVER.AUTO_ACTIVATE` to false to only prepare the copy). If verification
+finds a problem it leaves the copy pending, does not switch, and emails you.
+A failure emails you and retries the next day. `removeRolloverTrigger()`
+turns it off.
+
+It carries December's balance as it stands at that moment. If you edit
+December in the old file afterward, update January's "Account as of" in the
+new one.
 
 ## Diagnostics
 

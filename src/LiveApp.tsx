@@ -16,9 +16,34 @@ import {
 import { clearStoredToken, getStoredToken } from "@/lib/authToken";
 import type { MonthSummary, RecurringItem, Transaction } from "@/types/budget";
 
-/** True if a transaction matches a recurring item's identity (day + kind + name), regardless of id scheme. */
-function matchesRecurring(t: Transaction, item: RecurringItem): boolean {
-  return t.day === item.dayOfMonth && t.kind === item.kind && t.description.toLowerCase() === item.name.toLowerCase();
+/**
+ * Recurring items that already appear this month. Matched by kind + name (not
+ * day), since a recurring row can land on a different day than its template -
+ * e.g. paychecks follow a biweekly schedule. When several items share a name
+ * (two paychecks, two Verizon bills), each recurring-highlighted row in the
+ * month covers one of them, earliest template first.
+ */
+function postedRecurringIds(items: RecurringItem[], transactions: Transaction[]): Set<string> {
+  const key = (kind: string, name: string) => `${kind}:${name.toLowerCase()}`;
+
+  const postedCounts = new Map<string, number>();
+  for (const t of transactions) {
+    if (!t.isRecurring) continue;
+    const k = key(t.kind, t.description);
+    postedCounts.set(k, (postedCounts.get(k) ?? 0) + 1);
+  }
+
+  const posted = new Set<string>();
+  const sorted = [...items].sort((a, b) => a.dayOfMonth - b.dayOfMonth);
+  for (const item of sorted) {
+    const k = key(item.kind, item.name);
+    const remaining = postedCounts.get(k) ?? 0;
+    if (remaining > 0) {
+      posted.add(item.id);
+      postedCounts.set(k, remaining - 1);
+    }
+  }
+  return posted;
 }
 
 interface LoadedState {
@@ -89,16 +114,14 @@ function AuthenticatedApp({ token, onAuthFailure }: { token: string; onAuthFailu
     }
   }
 
-  const postedRecurringIds = new Set(
-    state.recurring.filter((item) => state.summary.transactions.some((t) => matchesRecurring(t, item))).map((item) => item.id),
-  );
+  const postedIds = postedRecurringIds(state.recurring, state.summary.transactions);
 
   return (
     <Dashboard
       summary={state.summary}
       recurringItems={state.recurring}
       categories={state.categories}
-      postedRecurringIds={postedRecurringIds}
+      postedRecurringIds={postedIds}
       onAddTransaction={handleAddTransaction}
       onConfirmRecurring={handleConfirmRecurring}
     />
