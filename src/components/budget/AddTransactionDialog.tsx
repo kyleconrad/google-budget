@@ -19,22 +19,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CATEGORIES } from "@/lib/categories";
+import type { ApiCategories } from "@/lib/api";
 import type { Transaction, TransactionKind } from "@/types/budget";
 
 interface AddTransactionDialogProps {
+  categories: ApiCategories;
   onAdd: (transaction: Omit<Transaction, "id">) => void;
 }
 
 const today = new Date().getDate();
 
-export function AddTransactionDialog({ onAdd }: AddTransactionDialogProps) {
+export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialogProps) {
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(String(today));
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<TransactionKind>("purchase");
   const [category, setCategory] = useState<string | undefined>(undefined);
+
+  const categoryOptions = kind === "payment" ? categories.Payments : kind === "purchase" ? categories.Purchases : [];
 
   function reset() {
     setDay(String(today));
@@ -125,12 +128,16 @@ export function AddTransactionDialog({ onAdd }: AddTransactionDialogProps) {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="tx-category">Category</Label>
-              <Select value={category} onValueChange={setCategory}>
+              <Select
+                value={category}
+                onValueChange={setCategory}
+                disabled={categoryOptions.length === 0}
+              >
                 <SelectTrigger id="tx-category">
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder={categoryOptions.length ? "Select category" : "N/A"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map((c) => (
+                  {categoryOptions.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>

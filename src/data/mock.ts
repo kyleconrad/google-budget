@@ -1,3 +1,4 @@
+import type { ApiCategories } from "@/lib/api";
 import type { MonthSummary, RecurringItem } from "@/types/budget";
 
 /**
@@ -5,6 +6,11 @@ import type { MonthSummary, RecurringItem } from "@/types/budget";
  * Generic entries only — no real account details belong in source control.
  * Will be replaced by live reads from the Google Sheet via the Apps Script API.
  */
+export const mockCategories: ApiCategories = {
+  Payments: ["Bills", "Savings", "Repairs", "Medical", "Entertainment"],
+  Purchases: ["Groceries", "Gas & Fuel", "Clothing", "Food & Alcohol", "Travel", "Household"],
+};
+
 export const recurringItems: RecurringItem[] = [
   { id: "rec-1", name: "Paycheck", amount: 2500, kind: "deposit", dayOfMonth: 4, active: true },
   { id: "rec-2", name: "Paycheck", amount: 2500, kind: "deposit", dayOfMonth: 19, active: true },

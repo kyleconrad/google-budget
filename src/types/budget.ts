@@ -13,6 +13,8 @@ export interface Transaction {
   category?: string;
   /** Mirrors the manual green highlight used for recurring items in the sheet. */
   isRecurring: boolean;
+  /** Running balance after this row, read straight from the sheet's own Total column when available. */
+  balanceAfter?: number;
 }
 
 /** A recurring bill/payment/deposit tracked independently of any single month. */
@@ -24,7 +26,7 @@ export interface RecurringItem {
   category?: string;
   /** Day of month it's expected to post. */
   dayOfMonth: number;
-  active: boolean;
+  active?: boolean;
 }
 
 export interface MonthSummary {
@@ -32,4 +34,6 @@ export interface MonthSummary {
   startingBalance: number;
   totalPay: number;
   transactions: Transaction[];
+  endOfMonthBalance?: number;
+  currentBalance?: number;
 }
