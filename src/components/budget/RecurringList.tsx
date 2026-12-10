@@ -88,7 +88,7 @@ export function RecurringList({
                   <span className="tabular-nums text-sm">
                     {formatCurrency(item.amount)}
                   </span>
-                  <div className="flex w-20 justify-center">
+                  <div className="flex w-20 justify-end">
                     {posted ? (
                       <Badge variant="outline">Posted</Badge>
                     ) : (
