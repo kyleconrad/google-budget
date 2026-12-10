@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, toTwoDecimals } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { RecurringItem } from "@/types/budget";
 
@@ -33,7 +33,7 @@ export function RecurringList({ items, postedIds, onPost }: RecurringListProps) 
   function openConfirm(item: RecurringItem) {
     setEditing(item);
     setDay(String(item.dayOfMonth));
-    setAmount(String(item.amount));
+    setAmount(item.amount.toFixed(2));
   }
 
   function handleConfirm() {
@@ -115,6 +115,7 @@ export function RecurringList({ items, postedIds, onPost }: RecurringListProps) 
                 min={0}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
+                onBlur={() => setAmount(toTwoDecimals(amount))}
               />
             </div>
           </div>

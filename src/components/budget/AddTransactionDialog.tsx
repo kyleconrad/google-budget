@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ApiCategories } from "@/lib/api";
+import { toTwoDecimals } from "@/lib/format";
 import type { Transaction, TransactionKind } from "@/types/budget";
 
 interface AddTransactionDialogProps {
@@ -124,6 +125,7 @@ export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialog
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
+                onBlur={() => setAmount(toTwoDecimals(amount))}
               />
             </div>
             <div className="grid gap-2">
