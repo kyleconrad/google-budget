@@ -5,7 +5,10 @@ import { Dashboard } from "@/components/budget/Dashboard";
 import { currentMonth, mockCategories, recurringItems } from "@/data/mock";
 import type { MonthSummary, RecurringItem, Transaction } from "@/types/budget";
 
-function withNewTransaction(summary: MonthSummary, transaction: Omit<Transaction, "id">): MonthSummary {
+function withNewTransaction(
+  summary: MonthSummary,
+  transaction: Omit<Transaction, "id">,
+): MonthSummary {
   const id = `t-${crypto.randomUUID()}`;
   return {
     ...summary,
@@ -16,14 +19,19 @@ function withNewTransaction(summary: MonthSummary, transaction: Omit<Transaction
 /** Dev-mode dashboard backed by local mock data, used when VITE_API_URL isn't configured. */
 export function MockApp() {
   const [summary, setSummary] = useState<MonthSummary>(currentMonth);
-  const [postedRecurringIds, setPostedRecurringIds] = useState<Set<string>>(new Set());
+  const [postedRecurringIds, setPostedRecurringIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   function handleAddTransaction(transaction: Omit<Transaction, "id">) {
     setSummary((prev) => withNewTransaction(prev, transaction));
     toast.success(`Added ${transaction.description}`);
   }
 
-  function handleConfirmRecurring(item: RecurringItem, overrides: { day: number; amount: number }) {
+  function handleConfirmRecurring(
+    item: RecurringItem,
+    overrides: { day: number; amount: number },
+  ) {
     setSummary((prev) =>
       withNewTransaction(prev, {
         day: overrides.day,
@@ -40,6 +48,9 @@ export function MockApp() {
 
   return (
     <Dashboard
+      monthName={new Intl.DateTimeFormat("en-US", { month: "long" }).format(
+        new Date(),
+      )}
       summary={summary}
       recurringItems={recurringItems}
       categories={mockCategories}

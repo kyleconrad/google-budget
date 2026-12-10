@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 import type { RecurringItem } from "@/types/budget";
 
 interface RecurringListProps {
+  /** Month name shown with each item's day, e.g. "December". */
+  monthName: string;
   items: RecurringItem[];
   postedIds: Set<string>;
   onPost: (
@@ -27,6 +29,7 @@ interface RecurringListProps {
 }
 
 export function RecurringList({
+  monthName,
   items,
   postedIds,
   onPost,
@@ -77,7 +80,7 @@ export function RecurringList({
                 <div className="min-w-0">
                   <p className="truncate font-medium">{item.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Day {item.dayOfMonth}
+                    {monthName} {item.dayOfMonth}
                     {item.category ? ` · ${item.category}` : ""}
                   </p>
                 </div>

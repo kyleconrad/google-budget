@@ -88,6 +88,7 @@ function AuthenticatedApp({ token, onAuthFailure }: { token: string; onAuthFailu
 
   return (
     <Dashboard
+      monthName={state.month}
       summary={state.summary}
       recurringItems={state.recurring}
       categories={state.categories}

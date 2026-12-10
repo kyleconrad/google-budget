@@ -13,6 +13,8 @@ const todayFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 interface DashboardProps {
+  /** The month being shown, e.g. "December". */
+  monthName: string;
   summary: MonthSummary;
   recurringItems: RecurringItem[];
   categories: ApiCategories;
@@ -25,6 +27,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({
+  monthName,
   summary,
   recurringItems,
   categories,
@@ -61,6 +64,7 @@ export function Dashboard({
         </TabsContent>
         <TabsContent value="recurring">
           <RecurringList
+            monthName={monthName}
             items={recurringItems}
             postedIds={postedRecurringIds}
             onPost={onConfirmRecurring}
