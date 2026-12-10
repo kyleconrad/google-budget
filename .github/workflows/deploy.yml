@@ -23,8 +23,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Require the API URL
+        run: test -n "$VITE_API_URL" || (echo "VITE_API_URL repository variable is not set" && exit 1)
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
       - run: npm ci
       - run: npm run build
+        env:
+          # Set in the repo under Settings -> Secrets and variables -> Actions -> Variables.
+          # Without it the site falls back to mock data.
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
