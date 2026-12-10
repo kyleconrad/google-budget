@@ -96,7 +96,6 @@ export function RecurringList({
                     ) : (
                       <Button
                         size="sm"
-                        variant="secondary"
                         className="w-full"
                         onClick={() => openConfirm(item)}
                       >
