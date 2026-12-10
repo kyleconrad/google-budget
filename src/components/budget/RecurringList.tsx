@@ -124,7 +124,7 @@ export function RecurringList({
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="recurring-day">Day of month</Label>
+              <Label htmlFor="recurring-day">Date</Label>
               <Input
                 id="recurring-day"
                 type="number"

@@ -81,7 +81,7 @@ export function AddTransactionDialog({ categories, onAdd }: AddTransactionDialog
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="tx-day">Day of month</Label>
+              <Label htmlFor="tx-day">Date</Label>
               <Input
                 id="tx-day"
                 type="number"
