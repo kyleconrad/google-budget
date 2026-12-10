@@ -20,10 +20,17 @@ import type { RecurringItem } from "@/types/budget";
 interface RecurringListProps {
   items: RecurringItem[];
   postedIds: Set<string>;
-  onPost: (item: RecurringItem, overrides: { day: number; amount: number }) => void;
+  onPost: (
+    item: RecurringItem,
+    overrides: { day: number; amount: number },
+  ) => void;
 }
 
-export function RecurringList({ items, postedIds, onPost }: RecurringListProps) {
+export function RecurringList({
+  items,
+  postedIds,
+  onPost,
+}: RecurringListProps) {
   const [editing, setEditing] = useState<RecurringItem | null>(null);
   const [day, setDay] = useState("");
   const [amount, setAmount] = useState("");
@@ -58,8 +65,16 @@ export function RecurringList({ items, postedIds, onPost }: RecurringListProps) 
               <div
                 key={item.id}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-md border px-3 py-2",
-                  item.kind === "deposit" ? "bg-emerald-500/10" : "bg-red-500/10",
+                  "flex items-center justify-between gap-3 rounded-md border-2 px-3 py-2",
+                  item.kind === "deposit"
+                    ? [
+                        "bg-emerald-500/10",
+                        posted ? "border-emerald-500/20" : "border-emerald-500",
+                      ]
+                    : [
+                        "bg-red-500/10",
+                        posted ? "border-red-500/20" : "border-red-500",
+                      ],
                 )}
               >
                 <div className="min-w-0">
@@ -70,11 +85,17 @@ export function RecurringList({ items, postedIds, onPost }: RecurringListProps) 
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="tabular-nums text-sm">{formatCurrency(item.amount)}</span>
+                  <span className="tabular-nums text-sm">
+                    {formatCurrency(item.amount)}
+                  </span>
                   {posted ? (
                     <Badge variant="outline">Posted</Badge>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => openConfirm(item)}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openConfirm(item)}
+                    >
                       Confirm
                     </Button>
                   )}
@@ -85,13 +106,16 @@ export function RecurringList({ items, postedIds, onPost }: RecurringListProps) 
         </CardContent>
       </Card>
 
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Confirm {editing?.name}</DialogTitle>
             <DialogDescription>
-              Adjust the day or amount if this one varies (e.g. a shifted payday or a bill that
-              isn't always the same amount), then confirm.
+              Adjust the day or amount if this one varies (e.g. a shifted payday
+              or a bill that isn't always the same amount), then confirm.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4">
