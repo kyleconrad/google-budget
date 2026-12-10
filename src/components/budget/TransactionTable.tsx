@@ -10,7 +10,7 @@ import {
 import { runningBalances } from "@/lib/balance";
 import { formatCurrency, formatSigned } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { MonthSummary, TransactionKind } from "@/types/budget";
+import type { MonthSummary } from "@/types/budget";
 
 interface TransactionTableProps {
   summary: MonthSummary;
@@ -20,12 +20,6 @@ const KIND_LABEL: Record<string, string> = {
   payment: "Payment",
   purchase: "Purchase",
   deposit: "Deposit",
-};
-
-const ROW_TONE: Record<TransactionKind, string> = {
-  deposit: "bg-emerald-500/10 hover:bg-emerald-500/15",
-  payment: "bg-red-500/10 hover:bg-red-500/15",
-  purchase: "bg-red-500/10 hover:bg-red-500/15",
 };
 
 export function TransactionTable({ summary }: TransactionTableProps) {
@@ -51,7 +45,7 @@ export function TransactionTable({ summary }: TransactionTableProps) {
         </TableHeader>
         <TableBody>
           {sorted.map((t) => (
-            <TableRow key={t.id} className={ROW_TONE[t.kind]}>
+            <TableRow key={t.id}>
               <TableCell className="tabular-nums">
                 {t.isRecurring ? (
                   <span
