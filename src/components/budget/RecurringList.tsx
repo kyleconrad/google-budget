@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -55,9 +55,6 @@ export function RecurringList({
   return (
     <>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Recurring Bills & Income</CardTitle>
-        </CardHeader>
         <CardContent className="space-y-2">
           {sorted.map((item) => {
             const posted = postedIds.has(item.id);
