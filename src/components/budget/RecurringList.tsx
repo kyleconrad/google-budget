@@ -62,7 +62,7 @@ export function RecurringList({
               <div
                 key={item.id}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-md border-2 px-5 py-2",
+                  "flex items-center justify-between gap-3 rounded-md border px-5 py-2",
                   item.kind === "deposit"
                     ? [
                         "bg-emerald-500/10",
