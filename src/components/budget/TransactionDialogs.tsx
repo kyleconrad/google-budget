@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { BalancePreview } from "@/components/budget/BalancePreview";
 import { LowBalanceWarning } from "@/components/budget/LowBalanceWarning";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lowBalanceWarning, type LowestBalance } from "@/lib/balance";
+import {
+  balanceOnDayAfterChange,
+  lowBalanceWarning,
+  type LowestBalance,
+} from "@/lib/balance";
 import { formatCurrency, formatSigned, toTwoDecimals } from "@/lib/format";
 import type { MonthSummary, Transaction } from "@/types/budget";
 
@@ -83,6 +88,13 @@ function EditForm({
     parsedAmount > 0 &&
     !Number.isNaN(parsedAmount);
 
+  const preview = valid
+    ? balanceOnDayAfterChange(summary, parsedDay, {
+        remove: transaction,
+        add: { day: parsedDay, kind: transaction.kind, amount: parsedAmount },
+      })
+    : null;
+
   function handleSave(confirmedLow = false) {
     if (!valid) return;
     if (!confirmedLow) {
@@ -144,13 +156,20 @@ function EditForm({
           />
         </div>
       </div>
-      <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button onClick={() => handleSave()} disabled={!valid}>
-          Save
-        </Button>
+      <DialogFooter className="flex-col sm:flex-row sm:items-center sm:justify-between">
+        <BalancePreview
+          balance={preview}
+          monthName={monthName}
+          day={parsedDay}
+        />
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => handleSave()} disabled={!valid}>
+            Save
+          </Button>
+        </div>
       </DialogFooter>
     </>
   );

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { BalancePreview } from "@/components/budget/BalancePreview";
 import { LowBalanceWarning } from "@/components/budget/LowBalanceWarning";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,13 +23,11 @@ import {
 } from "@/components/ui/select";
 import type { ApiCategories } from "@/lib/api";
 import {
-  balanceOnDayAfterAdding,
-  LOW_BALANCE_THRESHOLD,
+  balanceOnDayAfterChange,
   lowBalanceWarning,
   type LowestBalance,
 } from "@/lib/balance";
-import { formatCurrency, toTwoDecimals } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { toTwoDecimals } from "@/lib/format";
 import type {
   MonthSummary,
   Transaction,
@@ -64,10 +63,8 @@ export function AddTransactionDialog({
   const previewAmount = Number.parseFloat(amount);
   const preview =
     previewDay >= 1 && previewDay <= 31 && previewAmount > 0
-      ? balanceOnDayAfterAdding(summary, {
-          day: previewDay,
-          kind,
-          amount: previewAmount,
+      ? balanceOnDayAfterChange(summary, previewDay, {
+          add: { day: previewDay, kind, amount: previewAmount },
         })
       : null;
 
@@ -225,25 +222,11 @@ export function AddTransactionDialog({
               </div>
             </div>
             <DialogFooter className="flex-col sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-muted-foreground">
-                {preview === null ? (
-                  "Enter an amount to preview your balance."
-                ) : (
-                  <>
-                    Balance on {monthName} {previewDay}:{" "}
-                    <span
-                      className={cn(
-                        "font-medium tabular-nums",
-                        preview < LOW_BALANCE_THRESHOLD
-                          ? "text-destructive"
-                          : "text-foreground",
-                      )}
-                    >
-                      {formatCurrency(preview)}
-                    </span>
-                  </>
-                )}
-              </p>
+              <BalancePreview
+                balance={preview}
+                monthName={monthName}
+                day={previewDay}
+              />
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setOpen(false)}>
                   Cancel

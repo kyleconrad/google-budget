@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { BalancePreview } from "@/components/budget/BalancePreview";
 import { LowBalanceWarning } from "@/components/budget/LowBalanceWarning";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lowBalanceWarning, type LowestBalance } from "@/lib/balance";
+import {
+  balanceOnDayAfterChange,
+  lowBalanceWarning,
+  type LowestBalance,
+} from "@/lib/balance";
 import { formatCurrency, toTwoDecimals } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { MonthSummary, RecurringItem } from "@/types/budget";
@@ -52,21 +57,34 @@ export function RecurringList({
     setLowWarning(null);
   }
 
+  // An item already in the sheet is moved or changed; one the month is
+  // missing is added as a new entry.
+  function existingEntry(item: RecurringItem) {
+    return item.inSheet
+      ? summary.transactions.find(
+          (t) => t.row !== undefined && `${t.kind}:${t.row}` === item.id,
+        )
+      : undefined;
+  }
+
+  const previewDay = Number.parseInt(day, 10);
+  const previewAmount = Number.parseFloat(amount);
+  const preview =
+    editing && previewDay >= 1 && previewDay <= 31 && previewAmount > 0
+      ? balanceOnDayAfterChange(summary, previewDay, {
+          remove: existingEntry(editing),
+          add: { day: previewDay, kind: editing.kind, amount: previewAmount },
+        })
+      : null;
+
   function handleConfirm(confirmedLow = false) {
     if (!editing) return;
     const parsedDay = Number.parseInt(day, 10);
     const parsedAmount = Number.parseFloat(amount);
     if (Number.isNaN(parsedDay) || Number.isNaN(parsedAmount)) return;
     if (!confirmedLow) {
-      // An item already in the sheet is moved or changed; one the month is
-      // missing is added as a new entry.
-      const existing = editing.inSheet
-        ? summary.transactions.find(
-            (t) => t.row !== undefined && `${t.kind}:${t.row}` === editing.id,
-          )
-        : undefined;
       const warning = lowBalanceWarning(summary, {
-        remove: existing,
+        remove: existingEntry(editing),
         add: { day: parsedDay, kind: editing.kind, amount: parsedAmount },
       });
       if (warning) {
@@ -179,11 +197,18 @@ export function RecurringList({
                   />
                 </div>
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setEditing(null)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => handleConfirm()}>Confirm</Button>
+              <DialogFooter className="flex-col sm:flex-row sm:items-center sm:justify-between">
+                <BalancePreview
+                  balance={preview}
+                  monthName={monthName}
+                  day={previewDay}
+                />
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setEditing(null)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={() => handleConfirm()}>Confirm</Button>
+                </div>
               </DialogFooter>
             </>
           )}

@@ -122,20 +122,24 @@ export function lowBalanceWarning(
 }
 
 /**
- * The balance as of a day once an entry is added: the balance after the last
- * row on or before that day, plus the entry.
+ * The balance as of a day once a change is applied (an entry added, removed,
+ * or moved): the sheet's own balance after the last remaining row on or
+ * before that day, adjusted for the change, plus the added entry.
  */
-export function balanceOnDayAfterAdding(
+export function balanceOnDayAfterChange(
   summary: MonthSummary,
-  entry: { day: number; kind: Transaction["kind"]; amount: number },
+  day: number,
+  change: BalanceChange,
 ): number {
+  const { remove, add } = change;
   const balances = runningBalances(summary);
   const upTo = [...summary.transactions]
-    .filter((t) => t.day <= entry.day)
+    .filter((t) => t.id !== remove?.id && t.day <= day)
     .sort((a, b) => a.day - b.day || (a.row ?? 0) - (b.row ?? 0))
     .pop();
   const baseline = upTo
-    ? (balances.get(upTo.id) ?? summary.startingBalance)
+    ? (balances.get(upTo.id) ?? summary.startingBalance) -
+      (remove && upTo.day >= remove.day ? signed(remove) : 0)
     : summary.startingBalance;
-  return baseline + signed(entry);
+  return baseline + (add ? signed(add) : 0);
 }
