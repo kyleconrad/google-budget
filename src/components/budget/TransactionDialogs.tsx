@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { LowBalanceWarning } from "@/components/budget/LowBalanceWarning";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,8 +12,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { lowBalanceWarning, type LowestBalance } from "@/lib/balance";
 import { formatCurrency, formatSigned, toTwoDecimals } from "@/lib/format";
-import type { Transaction } from "@/types/budget";
+import type { MonthSummary, Transaction } from "@/types/budget";
 
 export interface TransactionChanges {
   day: number;
@@ -21,6 +23,7 @@ export interface TransactionChanges {
 
 interface EditTransactionDialogProps {
   transaction: Transaction | null;
+  summary: MonthSummary;
   monthName: string;
   onClose: () => void;
   onSave: (transaction: Transaction, changes: TransactionChanges) => void;
@@ -28,6 +31,7 @@ interface EditTransactionDialogProps {
 
 export function EditTransactionDialog({
   transaction,
+  summary,
   monthName,
   onClose,
   onSave,
@@ -43,6 +47,7 @@ export function EditTransactionDialog({
           <EditForm
             key={transaction.id}
             transaction={transaction}
+            summary={summary}
             monthName={monthName}
             onClose={onClose}
             onSave={onSave}
@@ -55,17 +60,20 @@ export function EditTransactionDialog({
 
 function EditForm({
   transaction,
+  summary,
   monthName,
   onClose,
   onSave,
 }: {
   transaction: Transaction;
+  summary: MonthSummary;
   monthName: string;
   onClose: () => void;
   onSave: (transaction: Transaction, changes: TransactionChanges) => void;
 }) {
   const [day, setDay] = useState(String(transaction.day));
   const [amount, setAmount] = useState(transaction.amount.toFixed(2));
+  const [lowWarning, setLowWarning] = useState<LowestBalance | null>(null);
 
   const parsedDay = Number.parseInt(day, 10);
   const parsedAmount = Number.parseFloat(amount);
@@ -75,9 +83,31 @@ function EditForm({
     parsedAmount > 0 &&
     !Number.isNaN(parsedAmount);
 
-  function handleSave() {
+  function handleSave(confirmedLow = false) {
     if (!valid) return;
+    if (!confirmedLow) {
+      const warning = lowBalanceWarning(summary, {
+        remove: transaction,
+        add: { day: parsedDay, kind: transaction.kind, amount: parsedAmount },
+      });
+      if (warning) {
+        setLowWarning(warning);
+        return;
+      }
+    }
     onSave(transaction, { day: parsedDay, amount: parsedAmount });
+  }
+
+  if (lowWarning) {
+    return (
+      <LowBalanceWarning
+        warning={lowWarning}
+        monthName={monthName}
+        confirmLabel="Save anyway"
+        onBack={() => setLowWarning(null)}
+        onConfirm={() => handleSave(true)}
+      />
+    );
   }
 
   return (
@@ -118,7 +148,7 @@ function EditForm({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleSave} disabled={!valid}>
+        <Button onClick={() => handleSave()} disabled={!valid}>
           Save
         </Button>
       </DialogFooter>

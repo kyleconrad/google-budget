@@ -80,6 +80,7 @@ export function Dashboard({
         <TabsContent value="recurring">
           <RecurringList
             monthName={monthName}
+            summary={summary}
             items={recurringItems}
             postedIds={postedRecurringIds}
             onPost={onConfirmRecurring}

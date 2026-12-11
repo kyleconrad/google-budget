@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { LowBalanceWarning } from "@/components/budget/LowBalanceWarning";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,12 +21,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ApiCategories } from "@/lib/api";
-import {
-  LOW_BALANCE_THRESHOLD,
-  lowestBalanceAfterAdding,
-  type LowestBalance,
-} from "@/lib/balance";
-import { formatCurrency, toTwoDecimals } from "@/lib/format";
+import { lowBalanceWarning, type LowestBalance } from "@/lib/balance";
+import { toTwoDecimals } from "@/lib/format";
 import type {
   MonthSummary,
   Transaction,
@@ -82,14 +79,12 @@ export function AddTransactionDialog({
     ) {
       return;
     }
-    if (!confirmedLow && kind !== "deposit") {
-      const lowest = lowestBalanceAfterAdding(summary, {
-        day: parsedDay,
-        kind,
-        amount: parsedAmount,
+    if (!confirmedLow) {
+      const warning = lowBalanceWarning(summary, {
+        add: { day: parsedDay, kind, amount: parsedAmount },
       });
-      if (lowest.balance < LOW_BALANCE_THRESHOLD) {
-        setLowWarning(lowest);
+      if (warning) {
+        setLowWarning(warning);
         return;
       }
     }
@@ -118,26 +113,13 @@ export function AddTransactionDialog({
       </DialogTrigger>
       <DialogContent>
         {lowWarning ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>
-                Balance would drop below {formatCurrency(LOW_BALANCE_THRESHOLD)}
-              </DialogTitle>
-              <DialogDescription>
-                Adding this would take your balance down to{" "}
-                {formatCurrency(lowWarning.balance)} on {monthName}{" "}
-                {lowWarning.day}. Add it anyway?
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setLowWarning(null)}>
-                Go back
-              </Button>
-              <Button variant="destructive" onClick={() => handleSubmit(true)}>
-                Add anyway
-              </Button>
-            </DialogFooter>
-          </>
+          <LowBalanceWarning
+            warning={lowWarning}
+            monthName={monthName}
+            confirmLabel="Add anyway"
+            onBack={() => setLowWarning(null)}
+            onConfirm={() => handleSubmit(true)}
+          />
         ) : (
           <>
             <DialogHeader>

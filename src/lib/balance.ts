@@ -42,32 +42,81 @@ export interface LowestBalance {
   day: number;
 }
 
+export interface BalanceChange {
+  /** An existing entry the change takes away (an edit or move). */
+  remove?: Transaction;
+  /** The entry the change adds (a new entry, or the edited one's new date and amount). */
+  add?: { day: number; kind: Transaction["kind"]; amount: number };
+}
+
+function signed(entry: { kind: Transaction["kind"]; amount: number }): number {
+  return entry.kind === "deposit" ? entry.amount : -entry.amount;
+}
+
 /**
- * The lowest balance this month would reach if an entry were added: the
- * balance on its date, and every later row's balance shifted by the same
- * amount. Later rows include recurring items you haven't confirmed yet, since
- * the sheet already counts them.
+ * The lowest balance from the first affected day onward, optionally with a
+ * change applied (an entry added, removed, or moved). Every later balance is
+ * shifted by the change, rather than recomputed, so it stays faithful to the
+ * sheet's own running totals. That includes recurring items you haven't
+ * confirmed yet, which the sheet already counts.
  */
-export function lowestBalanceAfterAdding(
+function lowestBalance(
   summary: MonthSummary,
-  entry: { day: number; kind: Transaction["kind"]; amount: number },
-): LowestBalance {
-  const delta = entry.kind === "deposit" ? entry.amount : -entry.amount;
+  fromDay: number,
+  change: BalanceChange,
+): LowestBalance | null {
+  const { remove, add } = change;
   const balances = runningBalances(summary);
-  const ordered = [...summary.transactions].sort(
-    (a, b) => a.day - b.day || (a.row ?? 0) - (b.row ?? 0),
-  );
+  const shift = (day: number) =>
+    (remove && day >= remove.day ? -signed(remove) : 0) +
+    (add && day >= add.day ? signed(add) : 0);
 
-  const before = ordered.filter((t) => t.day < entry.day).pop();
-  const baseline = before
-    ? (balances.get(before.id) ?? summary.startingBalance)
-    : summary.startingBalance;
+  const ordered = [...summary.transactions]
+    .filter((t) => t.id !== remove?.id)
+    .sort((a, b) => a.day - b.day || (a.row ?? 0) - (b.row ?? 0));
 
-  let lowest: LowestBalance = { balance: baseline + delta, day: entry.day };
+  let lowest: LowestBalance | null = null;
+  const consider = (balance: number, day: number) => {
+    if (lowest === null || balance < lowest.balance) lowest = { balance, day };
+  };
+
+  if (add) {
+    const before = ordered.filter((t) => t.day < add.day).pop();
+    const baseline = before
+      ? (balances.get(before.id) ?? summary.startingBalance) + shift(before.day)
+      : summary.startingBalance;
+    consider(baseline + signed(add), add.day);
+  }
   for (const t of ordered) {
-    if (t.day < entry.day) continue;
-    const balance = (balances.get(t.id) ?? baseline) + delta;
-    if (balance < lowest.balance) lowest = { balance, day: t.day };
+    if (t.day < fromDay) continue;
+    consider(
+      (balances.get(t.id) ?? summary.startingBalance) + shift(t.day),
+      t.day,
+    );
   }
   return lowest;
+}
+
+/**
+ * The warning to show before applying a change, or null. It fires when the
+ * change leaves the balance below the threshold and lower than it already was
+ * over the same stretch of the month, so lowering a charge, or editing
+ * something unrelated while the balance is already low, doesn't nag.
+ */
+export function lowBalanceWarning(
+  summary: MonthSummary,
+  change: BalanceChange,
+): LowestBalance | null {
+  const days = [change.remove?.day, change.add?.day].filter(
+    (d): d is number => d !== undefined,
+  );
+  if (days.length === 0) return null;
+  const fromDay = Math.min(...days);
+
+  const after = lowestBalance(summary, fromDay, change);
+  if (after === null || after.balance >= LOW_BALANCE_THRESHOLD) return null;
+
+  const before = lowestBalance(summary, fromDay, {});
+  if (before !== null && after.balance >= before.balance) return null;
+  return after;
 }

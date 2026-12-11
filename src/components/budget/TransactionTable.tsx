@@ -139,6 +139,7 @@ export function TransactionTable({
       </Table>
       <EditTransactionDialog
         transaction={editing}
+        summary={summary}
         monthName={monthName}
         onClose={() => setEditing(null)}
         onSave={(transaction, changes) => {

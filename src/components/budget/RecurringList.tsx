@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { LowBalanceWarning } from "@/components/budget/LowBalanceWarning";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,13 +14,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { lowBalanceWarning, type LowestBalance } from "@/lib/balance";
 import { formatCurrency, toTwoDecimals } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { RecurringItem } from "@/types/budget";
+import type { MonthSummary, RecurringItem } from "@/types/budget";
 
 interface RecurringListProps {
   /** Month name shown with each item's day, e.g. "December". */
   monthName: string;
+  summary: MonthSummary;
   items: RecurringItem[];
   postedIds: Set<string>;
   onPost: (
@@ -30,6 +33,7 @@ interface RecurringListProps {
 
 export function RecurringList({
   monthName,
+  summary,
   items,
   postedIds,
   onPost,
@@ -37,6 +41,7 @@ export function RecurringList({
   const [editing, setEditing] = useState<RecurringItem | null>(null);
   const [day, setDay] = useState("");
   const [amount, setAmount] = useState("");
+  const [lowWarning, setLowWarning] = useState<LowestBalance | null>(null);
 
   const sorted = [...items].sort((a, b) => a.dayOfMonth - b.dayOfMonth);
 
@@ -44,13 +49,31 @@ export function RecurringList({
     setEditing(item);
     setDay(String(item.dayOfMonth));
     setAmount(item.amount.toFixed(2));
+    setLowWarning(null);
   }
 
-  function handleConfirm() {
+  function handleConfirm(confirmedLow = false) {
     if (!editing) return;
     const parsedDay = Number.parseInt(day, 10);
     const parsedAmount = Number.parseFloat(amount);
     if (Number.isNaN(parsedDay) || Number.isNaN(parsedAmount)) return;
+    if (!confirmedLow) {
+      // An item already in the sheet is moved or changed; one the month is
+      // missing is added as a new entry.
+      const existing = editing.inSheet
+        ? summary.transactions.find(
+            (t) => t.row !== undefined && `${t.kind}:${t.row}` === editing.id,
+          )
+        : undefined;
+      const warning = lowBalanceWarning(summary, {
+        remove: existing,
+        add: { day: parsedDay, kind: editing.kind, amount: parsedAmount },
+      });
+      if (warning) {
+        setLowWarning(warning);
+        return;
+      }
+    }
     onPost(editing, { day: parsedDay, amount: parsedAmount });
     setEditing(null);
   }
@@ -113,44 +136,57 @@ export function RecurringList({
         onOpenChange={(open) => !open && setEditing(null)}
       >
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm {editing?.name}</DialogTitle>
-            <DialogDescription>
-              Adjust the day or amount if this one varies (e.g. a shifted payday
-              or a bill that isn't always the same amount), then confirm.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="grid gap-2">
-              <Label htmlFor="recurring-day">Date</Label>
-              <Input
-                id="recurring-day"
-                type="number"
-                min={1}
-                max={31}
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="recurring-amount">Amount</Label>
-              <Input
-                id="recurring-amount"
-                type="number"
-                step="0.01"
-                min={0}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                onBlur={() => setAmount(toTwoDecimals(amount))}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              Cancel
-            </Button>
-            <Button onClick={handleConfirm}>Confirm</Button>
-          </DialogFooter>
+          {lowWarning ? (
+            <LowBalanceWarning
+              warning={lowWarning}
+              monthName={monthName}
+              confirmLabel="Confirm anyway"
+              onBack={() => setLowWarning(null)}
+              onConfirm={() => handleConfirm(true)}
+            />
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>Confirm {editing?.name}</DialogTitle>
+                <DialogDescription>
+                  Adjust the day or amount if this one varies (e.g. a shifted
+                  payday or a bill that isn't always the same amount), then
+                  confirm.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="recurring-day">Date</Label>
+                  <Input
+                    id="recurring-day"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={day}
+                    onChange={(e) => setDay(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="recurring-amount">Amount</Label>
+                  <Input
+                    id="recurring-amount"
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    onBlur={() => setAmount(toTwoDecimals(amount))}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setEditing(null)}>
+                  Cancel
+                </Button>
+                <Button onClick={() => handleConfirm()}>Confirm</Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </>
