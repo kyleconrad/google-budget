@@ -426,10 +426,13 @@ function testEditDeleteOnScratchCopy() {
     // 5. Deleting a non-recurring entry.
     var bestBuy = find('Best Buy Credit Card', 'payment');
     var eomBeforeDelete = eom();
+    var gridBeforeDelete = gridRows();
     deleteSheetRow(ss, month, 'payment', bestBuy.row, 'Best Buy Credit Card');
     check('delete: entry gone', !find('Best Buy Credit Card', 'payment'));
     check('delete: balance rose by its amount', round(eom()) === round(eomBeforeDelete + bestBuy.amount), eom());
-    check('delete: grid keeps its rows', gridRows() === startGrid, gridRows() + ' vs ' + startGrid);
+    check('delete: grid keeps its rows', gridRows() === gridBeforeDelete, gridRows() + ' vs ' + gridBeforeDelete);
+    // Moving onto a date that already has an entry adds a same-day row (like adding a second one), so the grid may have grown earlier.
+    check('earlier moves grew the grid by at most one row', gridBeforeDelete - startGrid <= 1, gridBeforeDelete + ' vs ' + startGrid);
 
     // 6. Deleting a paycheck re-sums Total Pay.
     var pay2 = rows().filter(function (t) { return t.kind === 'deposit' && t.isRecurring; })[0];
