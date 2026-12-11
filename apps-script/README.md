@@ -171,16 +171,17 @@ avoid a CORS preflight that Apps Script web apps can't handle).
 | `categories` | GET | — | `{ Payments: string[], Purchases: string[] }` |
 | `recurring` | GET | `month?` | The month's recurring (green) rows as they really are, plus any `BLANK` template items the month is missing; each has `inSheet` and `confirmed` |
 | `addTransaction` | POST | `month?, day, kind, amount, description, category?` | `{ day, balanceAfter }` |
-| `editTransaction` | POST | `month?, kind, row, name, day?, amount?` | `{ day, balanceAfter }` |
+| `editTransaction` | POST | `month?, kind, row, name, day?, amount?, newKind?, description?, category?` | `{ day, balanceAfter }` |
 | `deleteTransaction` | POST | `month?, kind, row, name` | `{ day, balanceAfter }` |
 | `confirmRecurring` | POST | `month?, recurringId, name, day?, amount?` | `{ day, balanceAfter }` |
 
 Each summary transaction carries its sheet `row`. `editTransaction` and
 `deleteTransaction` take that row plus the entry's `name`, which must still
 match what is in the row (a stale list is rejected instead of changing the
-wrong entry). Editing only the amount updates it in place; a new date moves the
-entry (keeping its category, recurring highlight and confirmed state) without
-duplicating it. Removing clears the entry's values but leaves the row, so the
+wrong entry). `name` is always the entry's current name, even when `description` renames it.
+Editing the amount, description or category updates the row in place; a new
+date or type (`newKind`, a different section of the sheet) moves the entry,
+keeping its recurring highlight and confirmed state, without duplicating it. Removing clears the entry's values but leaves the row, so the
 Total column and footer keep working; both re-sum Total Pay for deposits.
 
 Recurring items are driven by the month's real rows, not the `BLANK` template,

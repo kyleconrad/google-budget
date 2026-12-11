@@ -73,6 +73,7 @@ export function Dashboard({
           <TransactionTable
             monthName={monthName}
             summary={summary}
+            categories={categories}
             onEdit={onEditTransaction}
             onDelete={onDeleteTransaction}
           />

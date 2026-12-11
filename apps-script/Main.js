@@ -73,6 +73,9 @@ function doPost(e) {
         return editSheetRow(ss, month, body.kind, Number(body.row), body.name, {
           day: body.day ? Number(body.day) : undefined,
           amount: body.amount ? Number(body.amount) : undefined,
+          newKind: body.newKind,
+          description: body.description,
+          category: body.category,
         });
       case 'deleteTransaction':
         return deleteSheetRow(ss, month, body.kind, Number(body.row), body.name);

@@ -23,11 +23,13 @@ import {
 import { runningBalances } from "@/lib/balance";
 import { formatCurrency, formatSigned } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { ApiCategories } from "@/lib/api";
 import type { MonthSummary, Transaction } from "@/types/budget";
 
 interface TransactionTableProps {
   monthName: string;
   summary: MonthSummary;
+  categories: ApiCategories;
   onEdit: (transaction: Transaction, changes: TransactionChanges) => void;
   onDelete: (transaction: Transaction) => void;
 }
@@ -41,6 +43,7 @@ const KIND_LABEL: Record<string, string> = {
 export function TransactionTable({
   monthName,
   summary,
+  categories,
   onEdit,
   onDelete,
 }: TransactionTableProps) {
@@ -140,6 +143,7 @@ export function TransactionTable({
       <EditTransactionDialog
         transaction={editing}
         summary={summary}
+        categories={categories}
         monthName={monthName}
         onClose={() => setEditing(null)}
         onSave={(transaction, changes) => {

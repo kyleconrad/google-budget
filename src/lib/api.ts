@@ -98,11 +98,18 @@ export function editTransaction(
   token: string,
   month: string | undefined,
   target: { kind: TransactionKind; row: number; name: string },
-  changes: { day: number; amount: number },
+  changes: {
+    day: number;
+    amount: number;
+    description: string;
+    kind: TransactionKind;
+    category?: string;
+  },
 ) {
+  const { kind: newKind, ...rest } = changes;
   return request<{ day: number; balanceAfter: number }>("editTransaction", token, {
     method: "POST",
-    body: { month, ...target, ...changes },
+    body: { month, ...target, ...rest, newKind, category: rest.category ?? "" },
   });
 }
 

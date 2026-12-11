@@ -409,6 +409,19 @@ function testEditDeleteOnScratchCopy() {
     check('move: only one entry', rows().filter(function (t) { return t.description === 'Richmond Utilities'; }).length === 1);
     check('move: balance unchanged', round(eom()) === round(startEom + 20), eom());
 
+    // 2b. Description, category and type.
+    var rich3 = find('Richmond Utilities', 'payment');
+    editSheetRow(ss, month, 'payment', rich3.row, 'Richmond Utilities', { description: 'Richmond Power', category: 'Repairs' });
+    var rich4 = find('Richmond Power', 'payment');
+    check('text: renamed and recategorized in place', !!rich4 && rich4.category === 'Repairs' && rich4.row === rich3.row && !find('Richmond Utilities', 'payment'));
+    check('text: balance unchanged', round(eom()) === round(startEom + 20), eom());
+    editSheetRow(ss, month, 'payment', rich4.row, 'Richmond Power', { newKind: 'purchase' });
+    var rich5 = find('Richmond Power', 'purchase');
+    check('type: moved from payments to purchases', !!rich5 && !find('Richmond Power', 'payment'), rich5 && rich5.kind);
+    check('type: category and date kept', !!rich5 && rich5.category === 'Repairs' && rich5.day === rich4.day);
+    check('type: balance unchanged', round(eom()) === round(startEom + 20), eom());
+    check('empty description rejected', throws(function () { editSheetRow(ss, month, 'purchase', rich5.row, 'Richmond Power', { description: '  ' }); }));
+
     // 3. Moving a recurring row keeps its highlight and confirmed state.
     var usaa = find('USAA Insurance', 'payment');
     editSheetRow(ss, month, 'payment', usaa.row, 'USAA Insurance', { day: 23 });

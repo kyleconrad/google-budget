@@ -241,20 +241,30 @@ function clearSheetRowEntry(entry) {
 }
 
 /**
- * Changes an existing entry's date and/or amount. The same date just updates
- * the amount; a different date moves it (keeping its description, category,
- * recurring highlight and confirmed state) and never duplicates it.
+ * Changes an existing entry. Amount, description and category update it in
+ * place; a different date or type moves it (a type change means a different
+ * section of the sheet), keeping its recurring highlight and confirmed state,
+ * and never duplicates it. changes: { day, amount, newKind, description,
+ * category } - any may be omitted to leave that field as it is.
  */
 function editSheetRow(ss, monthName, kind, row, expectedName, changes) {
   var entry = resolveSheetRow(ss, monthName, kind, row, expectedName);
+  var newKind = changes.newKind || kind;
   var newDay = changes.day || entry.day;
   var newAmount = changes.amount || entry.amount;
+  var newName = changes.description !== undefined ? String(changes.description).trim() : entry.name;
+  var oldCategory = entry.categoryCell ? String(entry.categoryCell.getValue() || '').trim() : '';
+  var newCategory = changes.category !== undefined ? String(changes.category || '').trim() : oldCategory;
 
+  if (!SECTION_BY_KIND[newKind]) throw new Error('Unknown type: ' + newKind);
+  if (!newName) throw new Error('Description is required.');
   if (!(newAmount > 0)) throw new Error('Amount must be greater than zero.');
   if (newDay < 1 || newDay > CONFIG.MAX_DAY) throw new Error('Date must be between 1 and ' + CONFIG.MAX_DAY + '.');
 
-  if (newDay === entry.day) {
+  if (newKind === kind && newDay === entry.day) {
     entry.amountCell.setValue(kind === 'deposit' ? newAmount : -newAmount);
+    entry.descCell.setValue(newName);
+    if (entry.categoryCell) entry.categoryCell.setValue(newCategory);
     if (kind === 'deposit') refreshTotalPay(entry.sheet);
     SpreadsheetApp.flush();
     return { day: entry.day, row: row, balanceAfter: entry.sheet.getRange(row, entry.layout.totalCol).getValue() };
@@ -265,15 +275,15 @@ function editSheetRow(ss, monthName, kind, row, expectedName, changes) {
   if (!getDayRows(entry.sheet, entry.layout)[newDay]) {
     throw new Error('Date ' + newDay + ' was not found in ' + monthName + '.');
   }
-  var category = entry.categoryCell ? String(entry.categoryCell.getValue() || '').trim() : '';
   clearSheetRowEntry(entry);
+  if (kind === 'deposit') refreshTotalPay(entry.sheet);
 
   return addTransaction(ss, monthName, {
     day: newDay,
-    kind: kind,
+    kind: newKind,
     amount: newAmount,
-    description: entry.name,
-    category: category || undefined,
+    description: newName,
+    category: newCategory || undefined,
     isRecurring: entry.isRecurring,
     confirmed: entry.confirmed,
   });
