@@ -176,8 +176,8 @@ function EditForm({
       <DialogHeader>
         <DialogTitle>Edit {transaction.description}</DialogTitle>
         <DialogDescription>
-          Change any detail of this entry. Currently {monthName}{" "}
-          {transaction.day}, {formatCurrency(transaction.amount)}.
+          Currently {monthName} {transaction.day},{" "}
+          {formatCurrency(transaction.amount)}.
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
