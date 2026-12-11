@@ -50,6 +50,8 @@ export function Dashboard({
           {todayFormatter.format(new Date())}
         </h1>
         <AddTransactionDialog
+          monthName={monthName}
+          summary={summary}
           categories={categories}
           onAdd={onAddTransaction}
         />
