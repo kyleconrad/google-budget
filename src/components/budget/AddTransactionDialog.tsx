@@ -21,8 +21,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ApiCategories } from "@/lib/api";
-import { lowBalanceWarning, type LowestBalance } from "@/lib/balance";
-import { toTwoDecimals } from "@/lib/format";
+import {
+  balanceOnDayAfterAdding,
+  LOW_BALANCE_THRESHOLD,
+  lowBalanceWarning,
+  type LowestBalance,
+} from "@/lib/balance";
+import { formatCurrency, toTwoDecimals } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type {
   MonthSummary,
   Transaction,
@@ -52,6 +58,18 @@ export function AddTransactionDialog({
   const [category, setCategory] = useState<string | undefined>(undefined);
   // Set when the entry would take the balance below the threshold, until you confirm or go back.
   const [lowWarning, setLowWarning] = useState<LowestBalance | null>(null);
+
+  // Live preview of the balance as of the chosen date, once there's a valid date and amount.
+  const previewDay = Number.parseInt(day, 10);
+  const previewAmount = Number.parseFloat(amount);
+  const preview =
+    previewDay >= 1 && previewDay <= 31 && previewAmount > 0
+      ? balanceOnDayAfterAdding(summary, {
+          day: previewDay,
+          kind,
+          amount: previewAmount,
+        })
+      : null;
 
   const categoryOptions =
     kind === "payment"
@@ -206,11 +224,32 @@ export function AddTransactionDialog({
                 </div>
               </div>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={() => handleSubmit()}>Save</Button>
+            <DialogFooter className="flex-col sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                {preview === null ? (
+                  "Enter an amount to preview your balance."
+                ) : (
+                  <>
+                    Balance on {monthName} {previewDay}:{" "}
+                    <span
+                      className={cn(
+                        "font-medium tabular-nums",
+                        preview < LOW_BALANCE_THRESHOLD
+                          ? "text-destructive"
+                          : "text-foreground",
+                      )}
+                    >
+                      {formatCurrency(preview)}
+                    </span>
+                  </>
+                )}
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={() => handleSubmit()}>Save</Button>
+              </div>
             </DialogFooter>
           </>
         )}

@@ -120,3 +120,22 @@ export function lowBalanceWarning(
   if (before !== null && after.balance >= before.balance) return null;
   return after;
 }
+
+/**
+ * The balance as of a day once an entry is added: the balance after the last
+ * row on or before that day, plus the entry.
+ */
+export function balanceOnDayAfterAdding(
+  summary: MonthSummary,
+  entry: { day: number; kind: Transaction["kind"]; amount: number },
+): number {
+  const balances = runningBalances(summary);
+  const upTo = [...summary.transactions]
+    .filter((t) => t.day <= entry.day)
+    .sort((a, b) => a.day - b.day || (a.row ?? 0) - (b.row ?? 0))
+    .pop();
+  const baseline = upTo
+    ? (balances.get(upTo.id) ?? summary.startingBalance)
+    : summary.startingBalance;
+  return baseline + signed(entry);
+}
