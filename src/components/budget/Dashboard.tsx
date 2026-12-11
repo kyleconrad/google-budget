@@ -1,6 +1,7 @@
 import { AddTransactionDialog } from "@/components/budget/AddTransactionDialog";
 import { BalanceCard } from "@/components/budget/BalanceCard";
 import { RecurringList } from "@/components/budget/RecurringList";
+import type { TransactionChanges } from "@/components/budget/TransactionDialogs";
 import { TransactionTable } from "@/components/budget/TransactionTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ApiCategories } from "@/lib/api";
@@ -20,6 +21,11 @@ interface DashboardProps {
   categories: ApiCategories;
   postedRecurringIds: Set<string>;
   onAddTransaction: (transaction: Omit<Transaction, "id">) => void;
+  onEditTransaction: (
+    transaction: Transaction,
+    changes: TransactionChanges,
+  ) => void;
+  onDeleteTransaction: (transaction: Transaction) => void;
   onConfirmRecurring: (
     item: RecurringItem,
     overrides: { day: number; amount: number },
@@ -33,6 +39,8 @@ export function Dashboard({
   categories,
   postedRecurringIds,
   onAddTransaction,
+  onEditTransaction,
+  onDeleteTransaction,
   onConfirmRecurring,
 }: DashboardProps) {
   return (
@@ -60,7 +68,12 @@ export function Dashboard({
           value="activity"
           className="rounded-xl ring-1 ring-foreground/10"
         >
-          <TransactionTable summary={summary} />
+          <TransactionTable
+            monthName={monthName}
+            summary={summary}
+            onEdit={onEditTransaction}
+            onDelete={onDeleteTransaction}
+          />
         </TabsContent>
         <TabsContent value="recurring">
           <RecurringList

@@ -4,6 +4,8 @@ export type TransactionKind = "payment" | "purchase" | "deposit";
 /** One row of activity on a given day of the month. */
 export interface Transaction {
   id: string;
+  /** The entry's row in the sheet, used to edit or remove it. Not set for local mock data. */
+  row?: number;
   /** Day of month (1-31), matching the sheet's Date column. */
   day: number;
   kind: TransactionKind;

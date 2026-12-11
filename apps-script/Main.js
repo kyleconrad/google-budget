@@ -69,6 +69,13 @@ function doPost(e) {
           amount: body.amount ? Number(body.amount) : undefined,
           name: body.name,
         });
+      case 'editTransaction':
+        return editSheetRow(ss, month, body.kind, Number(body.row), body.name, {
+          day: body.day ? Number(body.day) : undefined,
+          amount: body.amount ? Number(body.amount) : undefined,
+        });
+      case 'deleteTransaction':
+        return deleteSheetRow(ss, month, body.kind, Number(body.row), body.name);
       default:
         throw new Error('Unknown action: ' + body.action);
     }

@@ -50,6 +50,7 @@ function buildMonthSummary(ss, monthName, asOfDay) {
       var day = rowDays[i];
       transactions.push({
         id: kind + '-' + day + '-' + i,
+        row: layout.dataStartRow + i,
         day: day,
         kind: kind,
         amount: Math.abs(amount),

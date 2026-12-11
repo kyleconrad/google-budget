@@ -94,6 +94,29 @@ export function addTransaction(
   });
 }
 
+export function editTransaction(
+  token: string,
+  month: string | undefined,
+  target: { kind: TransactionKind; row: number; name: string },
+  changes: { day: number; amount: number },
+) {
+  return request<{ day: number; balanceAfter: number }>("editTransaction", token, {
+    method: "POST",
+    body: { month, ...target, ...changes },
+  });
+}
+
+export function deleteTransaction(
+  token: string,
+  month: string | undefined,
+  target: { kind: TransactionKind; row: number; name: string },
+) {
+  return request<{ day: number; balanceAfter: number }>("deleteTransaction", token, {
+    method: "POST",
+    body: { month, ...target },
+  });
+}
+
 export function confirmRecurring(
   token: string,
   month: string | undefined,

@@ -136,6 +136,7 @@ button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
 [role="tab"],
 [role="option"]:not([data-disabled]),
+[role="menuitem"]:not([data-disabled]),
 select:not(:disabled) {
   cursor: pointer;
 }

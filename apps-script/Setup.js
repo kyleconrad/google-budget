@@ -355,3 +355,102 @@ function testRecurringOnScratchCopy() {
   }
   Logger.log(failures.length ? 'FAILED: ' + failures.join('; ') : 'ALL CHECKS PASSED');
 }
+
+/**
+ * Exercises editSheetRow and deleteSheetRow (amount change, move, recurring
+ * and paycheck rows, deletes, stale and invalid input) on a throwaway copy of
+ * the spreadsheet, checks the results, and trashes the copy. Your real
+ * spreadsheet is only read.
+ */
+function testEditDeleteOnScratchCopy() {
+  var live = getSpreadsheet();
+  var file = DriveApp.getFileById(live.getId()).makeCopy('SCRATCH - safe to delete');
+  var failures = [];
+  function check(label, ok, detail) {
+    Logger.log((ok ? 'PASS ' : 'FAIL ') + label + (detail ? ' - ' + detail : ''));
+    if (!ok) failures.push(label);
+  }
+  function throws(fn) {
+    try { fn(); return false; } catch (err) { return true; }
+  }
+  var round = function (n) { return Math.round(n * 100) / 100; };
+
+  try {
+    var ss = SpreadsheetApp.openById(file.getId());
+    var month = 'December';
+    var sheet = getMonthSheet(ss, month);
+    var summaryBlock = getSummaryBlockLayout(sheet);
+    var eom = function () { return findEndOfMonthBalance(sheet); };
+    var rows = function () { return buildMonthSummary(ss, month, 31).transactions; };
+    var find = function (name, kind) {
+      return rows().filter(function (t) { return t.description === name && t.kind === kind; })[0];
+    };
+    var totalPay = function () { return sheet.getRange(summaryBlock.totalPayRow, summaryBlock.totalPayValueCol).getValue(); };
+    var startA6 = sheet.getRange(summaryBlock.accountAsOfValueRow, summaryBlock.accountAsOfValueCol).getValue();
+    var gridRows = function () { var l = getGridLayout(sheet); return l.dataEndRow - l.dataStartRow + 1; };
+    var startGrid = gridRows();
+    var startEom = eom();
+
+    // 1. Change the amount on the same date.
+    var apple = find('Apple Card', 'payment');
+    check('summary rows carry a sheet row number', typeof apple.row === 'number' && apple.row > 0, apple.row);
+    editSheetRow(ss, month, 'payment', apple.row, 'Apple Card', { amount: apple.amount - 20 });
+    var apple2 = find('Apple Card', 'payment');
+    check('amount: updated', round(apple2.amount) === round(apple.amount - 20), apple2.amount);
+    check('amount: same date and row', apple2.day === apple.day && apple2.row === apple.row);
+    check('amount: balance moved by the difference', round(eom()) === round(startEom + 20), eom());
+
+    // 2. Move a non-recurring entry to another date.
+    var rich = find('Richmond Utilities', 'payment');
+    editSheetRow(ss, month, 'payment', rich.row, 'Richmond Utilities', { day: 12 });
+    var rich2 = find('Richmond Utilities', 'payment');
+    check('move: now on date 12', rich2.day === 12, rich2.day);
+    check('move: category kept', rich2.category === rich.category, rich2.category);
+    check('move: only one entry', rows().filter(function (t) { return t.description === 'Richmond Utilities'; }).length === 1);
+    check('move: balance unchanged', round(eom()) === round(startEom + 20), eom());
+
+    // 3. Moving a recurring row keeps its highlight and confirmed state.
+    var usaa = find('USAA Insurance', 'payment');
+    editSheetRow(ss, month, 'payment', usaa.row, 'USAA Insurance', { day: 23 });
+    var usaa2 = find('USAA Insurance', 'payment');
+    check('recurring move: on date 23', usaa2.day === 23, usaa2.day);
+    check('recurring move: still recurring', usaa2.isRecurring === true);
+    check('recurring move: confirmed state kept', usaa2.confirmed === usaa.confirmed);
+
+    // 4. Editing a paycheck re-sums Total Pay.
+    var pay = rows().filter(function (t) { return t.kind === 'deposit' && t.isRecurring; })[0];
+    var payBefore = totalPay();
+    editSheetRow(ss, month, 'deposit', pay.row, pay.description, { amount: pay.amount + 100 });
+    check('paycheck: Total Pay re-summed', round(totalPay()) === round(payBefore + 100), totalPay());
+
+    // 5. Deleting a non-recurring entry.
+    var bestBuy = find('Best Buy Credit Card', 'payment');
+    var eomBeforeDelete = eom();
+    deleteSheetRow(ss, month, 'payment', bestBuy.row, 'Best Buy Credit Card');
+    check('delete: entry gone', !find('Best Buy Credit Card', 'payment'));
+    check('delete: balance rose by its amount', round(eom()) === round(eomBeforeDelete + bestBuy.amount), eom());
+    check('delete: grid keeps its rows', gridRows() === startGrid, gridRows() + ' vs ' + startGrid);
+
+    // 6. Deleting a paycheck re-sums Total Pay.
+    var pay2 = rows().filter(function (t) { return t.kind === 'deposit' && t.isRecurring; })[0];
+    var payBeforeDelete = totalPay();
+    deleteSheetRow(ss, month, 'deposit', pay2.row, pay2.description);
+    check('delete paycheck: Total Pay dropped', round(totalPay()) === round(payBeforeDelete - pay2.amount), totalPay());
+
+    // 7. Stale and invalid input must change nothing.
+    var mortgage = find('Mortgage', 'payment');
+    var eomBeforeBad = eom();
+    check('stale name rejected (edit)', throws(function () { editSheetRow(ss, month, 'payment', mortgage.row, 'Not The Mortgage', { amount: 1 }); }));
+    check('stale name rejected (delete)', throws(function () { deleteSheetRow(ss, month, 'payment', mortgage.row, 'Not The Mortgage'); }));
+    check('bad date rejected', throws(function () { editSheetRow(ss, month, 'payment', mortgage.row, 'Mortgage', { day: 40 }); }));
+    check('bad amount rejected', throws(function () { editSheetRow(ss, month, 'payment', mortgage.row, 'Mortgage', { amount: -5 }); }));
+    check('rejected calls changed nothing', !!find('Mortgage', 'payment') && round(eom()) === round(eomBeforeBad));
+
+    var a6 = sheet.getRange(summaryBlock.accountAsOfValueRow, summaryBlock.accountAsOfValueCol).getValue();
+    check('Account as of untouched', round(a6) === round(startA6), a6);
+  } finally {
+    file.setTrashed(true);
+    Logger.log('Scratch copy trashed.');
+  }
+  Logger.log(failures.length ? 'FAILED: ' + failures.join('; ') : 'ALL CHECKS PASSED');
+}

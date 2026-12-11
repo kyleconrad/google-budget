@@ -197,3 +197,93 @@ function confirmSheetRecurring(ss, monthName, kind, row, overrides) {
     confirmed: true,
   });
 }
+
+/**
+ * Validates that a (kind, row, name) reference from the app still points at
+ * the same entry, and returns what is needed to change it. The name check
+ * stops a stale list from editing or removing whatever now sits in that row.
+ */
+function resolveSheetRow(ss, monthName, kind, row, expectedName) {
+  var sheet = getMonthSheet(ss, monthName);
+  var layout = getGridLayout(sheet);
+  var section = layout.sections[SECTION_BY_KIND[kind]];
+  var staleMessage = 'The sheet changed since it was loaded. Refresh and try again.';
+
+  if (!section || !row || row < layout.dataStartRow || row > layout.dataEndRow) throw new Error(staleMessage);
+
+  var descCell = sheet.getRange(row, section.descriptionCol);
+  var name = String(descCell.getValue() || '').trim();
+  if (!name || String(expectedName || '').trim() !== name) throw new Error(staleMessage);
+
+  var amountCell = sheet.getRange(row, section.amountCol);
+  return {
+    sheet: sheet,
+    layout: layout,
+    section: section,
+    descCell: descCell,
+    amountCell: amountCell,
+    categoryCell: section.categoryCol ? sheet.getRange(row, section.categoryCol) : null,
+    name: name,
+    amount: Math.abs(Number(amountCell.getValue())),
+    day: getRowDays(sheet, layout)[row - layout.dataStartRow],
+    isRecurring: isRecurringBackground(descCell.getBackground()),
+    confirmed: descCell.getNote() === CONFIRMED_NOTE,
+  };
+}
+
+/** Empties one entry's cells. Formatting, dropdowns, the Date and Total columns are left alone. */
+function clearSheetRowEntry(entry) {
+  entry.amountCell.clearContent();
+  entry.descCell.clearContent();
+  entry.descCell.setNote(null);
+  if (entry.isRecurring) entry.descCell.setBackground(null);
+  if (entry.categoryCell) entry.categoryCell.clearContent();
+}
+
+/**
+ * Changes an existing entry's date and/or amount. The same date just updates
+ * the amount; a different date moves it (keeping its description, category,
+ * recurring highlight and confirmed state) and never duplicates it.
+ */
+function editSheetRow(ss, monthName, kind, row, expectedName, changes) {
+  var entry = resolveSheetRow(ss, monthName, kind, row, expectedName);
+  var newDay = changes.day || entry.day;
+  var newAmount = changes.amount || entry.amount;
+
+  if (!(newAmount > 0)) throw new Error('Amount must be greater than zero.');
+  if (newDay < 1 || newDay > CONFIG.MAX_DAY) throw new Error('Date must be between 1 and ' + CONFIG.MAX_DAY + '.');
+
+  if (newDay === entry.day) {
+    entry.amountCell.setValue(kind === 'deposit' ? newAmount : -newAmount);
+    if (kind === 'deposit') refreshTotalPay(entry.sheet);
+    SpreadsheetApp.flush();
+    return { day: entry.day, row: row, balanceAfter: entry.sheet.getRange(row, entry.layout.totalCol).getValue() };
+  }
+
+  // Check the destination before touching anything, so a bad date can't
+  // leave the original entry already cleared.
+  if (!getDayRows(entry.sheet, entry.layout)[newDay]) {
+    throw new Error('Date ' + newDay + ' was not found in ' + monthName + '.');
+  }
+  var category = entry.categoryCell ? String(entry.categoryCell.getValue() || '').trim() : '';
+  clearSheetRowEntry(entry);
+
+  return addTransaction(ss, monthName, {
+    day: newDay,
+    kind: kind,
+    amount: newAmount,
+    description: entry.name,
+    category: category || undefined,
+    isRecurring: entry.isRecurring,
+    confirmed: entry.confirmed,
+  });
+}
+
+/** Removes an entry's values. The row itself stays, so the Total column and footer keep working. */
+function deleteSheetRow(ss, monthName, kind, row, expectedName) {
+  var entry = resolveSheetRow(ss, monthName, kind, row, expectedName);
+  clearSheetRowEntry(entry);
+  if (kind === 'deposit') refreshTotalPay(entry.sheet);
+  SpreadsheetApp.flush();
+  return { day: entry.day, row: row, balanceAfter: entry.sheet.getRange(row, entry.layout.totalCol).getValue() };
+}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Dashboard } from "@/components/budget/Dashboard";
+import type { TransactionChanges } from "@/components/budget/TransactionDialogs";
 import { currentMonth, mockCategories, recurringItems } from "@/data/mock";
 import type { MonthSummary, RecurringItem, Transaction } from "@/types/budget";
 
@@ -26,6 +27,27 @@ export function MockApp() {
   function handleAddTransaction(transaction: Omit<Transaction, "id">) {
     setSummary((prev) => withNewTransaction(prev, transaction));
     toast.success(`Added ${transaction.description}`);
+  }
+
+  function handleEditTransaction(
+    transaction: Transaction,
+    changes: TransactionChanges,
+  ) {
+    setSummary((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((t) =>
+        t.id === transaction.id ? { ...t, ...changes } : t,
+      ),
+    }));
+    toast.success(`Updated ${transaction.description}`);
+  }
+
+  function handleDeleteTransaction(transaction: Transaction) {
+    setSummary((prev) => ({
+      ...prev,
+      transactions: prev.transactions.filter((t) => t.id !== transaction.id),
+    }));
+    toast.success(`Removed ${transaction.description}`);
   }
 
   function handleConfirmRecurring(
@@ -56,6 +78,8 @@ export function MockApp() {
       categories={mockCategories}
       postedRecurringIds={postedRecurringIds}
       onAddTransaction={handleAddTransaction}
+      onEditTransaction={handleEditTransaction}
+      onDeleteTransaction={handleDeleteTransaction}
       onConfirmRecurring={handleConfirmRecurring}
     />
   );
